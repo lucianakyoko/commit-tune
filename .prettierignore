@@ -3,3 +3,5 @@
 .agents
 node_modules
 pnpm-lock.yaml
+# shadcn/ui components
+src/components/ui/**
