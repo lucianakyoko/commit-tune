@@ -5,6 +5,26 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["src/lib/music/**/*.{js,mjs,cjs,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "react", message: "The music core must stay framework independent." },
+            { name: "next", message: "The music core must stay framework independent." },
+          ],
+          patterns: [
+            {
+              group: ["react/*", "next/*"],
+              message: "The music core must stay framework independent.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
