@@ -49,26 +49,26 @@ Autenticação de qualquer tipo, banco de dados, ranking entre usuários, upload
 
 ## 2. Stack
 
-| Camada | Tecnologia | Papel |
-| --- | --- | --- |
-| Framework | **Next.js 16.5** (App Router, Turbopack, Cache Components) | Páginas, rotas, imagem OG, cache |
-| UI | **React 19** | Componentes |
-| Linguagem | **TypeScript** em modo `strict` | Tipagem de ponta a ponta |
-| Estilos | **Tailwind CSS v4** | Utilitários e tokens de tema em CSS |
-| Componentes | **shadcn/ui** | Select, Slider, ToggleGroup, Dialog etc. |
-| Animações | **tw-animate-css** | Substitui o `tailwindcss-animate`, descontinuado |
-| Ícones | **lucide-react** | Ícones |
-| Validação | **zod** | Nome de usuário, query string e resposta do GitHub |
-| Estado na URL | **nuqs** | Search params tipados |
-| Áudio | **Tone.js** (carregado sob demanda) | Agendador, sintetizadores, reverb |
-| MIDI | **midi-writer-js** | Exportar `.mid` |
-| Dados | **GitHub GraphQL API v4** via `fetch` | Calendário de contribuições |
-| Limite de uso | **Upstash Redis** + `@upstash/ratelimit` | Proteger o token do GitHub |
-| Testes | **Vitest** + Testing Library; **Playwright** | Unidade, componente e ponta a ponta |
-| Qualidade | **ESLint** (flat config), **Prettier** + `prettier-plugin-tailwindcss`, **Husky** + **lint-staged** | Padronização |
-| Deploy | **Vercel** | Hospedagem |
-| Pacotes | **pnpm** | Gerenciador |
-| Fontes | `next/font`: Space Grotesk (títulos), Inter (texto), JetBrains Mono (dados) | Tipografia |
+| Camada        | Tecnologia                                                                                          | Papel                                              |
+| ------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Framework     | **Next.js 16.5** (App Router, Turbopack, Cache Components)                                          | Páginas, rotas, imagem OG, cache                   |
+| UI            | **React 19**                                                                                        | Componentes                                        |
+| Linguagem     | **TypeScript** em modo `strict`                                                                     | Tipagem de ponta a ponta                           |
+| Estilos       | **Tailwind CSS v4**                                                                                 | Utilitários e tokens de tema em CSS                |
+| Componentes   | **shadcn/ui**                                                                                       | Select, Slider, ToggleGroup, Dialog etc.           |
+| Animações     | **tw-animate-css**                                                                                  | Substitui o `tailwindcss-animate`, descontinuado   |
+| Ícones        | **lucide-react**                                                                                    | Ícones                                             |
+| Validação     | **zod**                                                                                             | Nome de usuário, query string e resposta do GitHub |
+| Estado na URL | **nuqs**                                                                                            | Search params tipados                              |
+| Áudio         | **Tone.js** (carregado sob demanda)                                                                 | Agendador, sintetizadores, reverb                  |
+| MIDI          | **midi-writer-js**                                                                                  | Exportar `.mid`                                    |
+| Dados         | **GitHub GraphQL API v4** via `fetch`                                                               | Calendário de contribuições                        |
+| Limite de uso | **Upstash Redis** + `@upstash/ratelimit`                                                            | Proteger o token do GitHub                         |
+| Testes        | **Vitest** + Testing Library; **Playwright**                                                        | Unidade, componente e ponta a ponta                |
+| Qualidade     | **ESLint** (flat config), **Prettier** + `prettier-plugin-tailwindcss`, **Husky** + **lint-staged** | Padronização                                       |
+| Deploy        | **Vercel**                                                                                          | Hospedagem                                         |
+| Pacotes       | **pnpm**                                                                                            | Gerenciador                                        |
+| Fontes        | `next/font`: Space Grotesk (títulos), Inter (texto), JetBrains Mono (dados)                         | Tipografia                                         |
 
 **Pontos de atenção.**
 
@@ -99,14 +99,14 @@ flowchart LR
 
 ### Regras de dependência
 
-| Módulo | Pode importar | Não pode importar |
-| --- | --- | --- |
-| `lib/music` | só TypeScript puro | DOM, Web Audio, React, Next |
-| `lib/github` | `zod`, `server-only`, tipos de `lib/music` | React, DOM |
-| `lib/audio` | tipos de `lib/music`, Tone.js | React, Next |
-| `lib/export` | `lib/music`, `midi-writer-js` | React, DOM |
-| `components/` | todos os `lib/*`, exceto `github` | `lib/github` |
-| `app/` (servidor) | `lib/github`, `lib/music` | `lib/audio` |
+| Módulo            | Pode importar                              | Não pode importar           |
+| ----------------- | ------------------------------------------ | --------------------------- |
+| `lib/music`       | só TypeScript puro                         | DOM, Web Audio, React, Next |
+| `lib/github`      | `zod`, `server-only`, tipos de `lib/music` | React, DOM                  |
+| `lib/audio`       | tipos de `lib/music`, Tone.js              | React, Next                 |
+| `lib/export`      | `lib/music`, `midi-writer-js`              | React, DOM                  |
+| `components/`     | todos os `lib/*`, exceto `github`          | `lib/github`                |
+| `app/` (servidor) | `lib/github`, `lib/music`                  | `lib/audio`                 |
 
 A regra central: **`lib/music` é uma função pura.** Recebe a grade e a configuração e devolve uma lista de passos com eventos. Isso torna os testes simples, permite exportar MIDI sem tocar nada e permite renderizar áudio offline.
 
@@ -127,13 +127,13 @@ A regra central: **`lib/music` é uma função pura.** Recebe a grade e a config
 
 ### Estado
 
-| Estado | Onde vive | Motivo |
-| --- | --- | --- |
-| Configuração musical | **URL** (`nuqs`) | Compartilhável, recarregável, testável |
-| Grade de dados reais | Prop do servidor | Imutável |
-| Grade editada à mão | `useState` no cliente | Efêmero, não vai para a URL |
-| Reprodução (tocando, posição) | `useRef` + `useState` mínimo | Atualiza a 60 fps, evita re-render pesado |
-| Tema | `next-themes` / `prefers-color-scheme` | Padrão |
+| Estado                        | Onde vive                              | Motivo                                    |
+| ----------------------------- | -------------------------------------- | ----------------------------------------- |
+| Configuração musical          | **URL** (`nuqs`)                       | Compartilhável, recarregável, testável    |
+| Grade de dados reais          | Prop do servidor                       | Imutável                                  |
+| Grade editada à mão           | `useState` no cliente                  | Efêmero, não vai para a URL               |
+| Reprodução (tocando, posição) | `useRef` + `useState` mínimo           | Atualiza a 60 fps, evita re-render pesado |
+| Tema                          | `next-themes` / `prefers-color-scheme` | Padrão                                    |
 
 ---
 
@@ -175,7 +175,7 @@ commit-tune/
 │     └─ dates.ts                       # datas sem fuso
 ├─ e2e/                                 # Playwright
 ├─ .env.example
-└─ AGENTS.md                            
+└─ AGENTS.md
 ```
 
 ---
@@ -189,8 +189,8 @@ export type Level = 0 | 1 | 2 | 3 | 4;
 /** Um dia do calendário. `date` é "YYYY-MM-DD", sem fuso. */
 export interface Day {
   date: string;
-  count: number;      // contribuições reais
-  level: Level;       // intensidade 0–4, como no GitHub
+  count: number; // contribuições reais
+  level: Level; // intensidade 0–4, como no GitHub
   weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = domingo
 }
 
@@ -200,13 +200,13 @@ export interface Day {
  * `null` marca dias que ainda não aconteceram.
  */
 export interface Grid {
-  username: string;   // nome de usuário público do GitHub
+  username: string; // nome de usuário público do GitHub
   name?: string;
   avatarUrl?: string;
-  from: string;       // "YYYY-MM-DD"
+  from: string; // "YYYY-MM-DD"
   to: string;
   total: number;
-  cols: number;       // 53 (ou 52/53 conforme o intervalo)
+  cols: number; // 53 (ou 52/53 conforme o intervalo)
   cells: (Day | null)[];
 }
 
@@ -217,12 +217,12 @@ export type TimbreId = "marimba" | "bell" | "synth" | "chip" | "soft";
 export interface Config {
   mode: Mode;
   scale: ScaleId;
-  root: number;       // 0–11 (Dó = 0)
+  root: number; // 0–11 (Dó = 0)
   octave: 2 | 3 | 4;
   timbre: TimbreId;
-  bpm: number;        // 60–200
-  reverb: number;     // 0–100
-  volume: number;     // 0–100
+  bpm: number; // 60–200
+  reverb: number; // 0–100
+  volume: number; // 0–100
   loop: boolean;
 }
 
@@ -234,15 +234,15 @@ export type NoteEvent =
 
 /** Um passo de tempo da música. */
 export interface Step {
-  index: number;         // posição na sequência
-  col: number;           // coluna da grade (cursor visual)
+  index: number; // posição na sequência
+  col: number; // coluna da grade (cursor visual)
   cellIndexes: number[]; // células acesas neste passo
   events: NoteEvent[];
 }
 
 export interface Sequence {
   steps: Step[];
-  stepBeats: number;     // duração de um passo em batidas (0,5 ou 0,25)
+  stepBeats: number; // duração de um passo em batidas (0,5 ou 0,25)
 }
 ```
 
@@ -260,7 +260,11 @@ Use a **API GraphQL oficial**: ela é estável e traz a contagem exata por dia. 
 
 ```graphql
 query Calendar($username: String!, $from: DateTime, $to: DateTime) {
-  rateLimit { cost remaining resetAt }
+  rateLimit {
+    cost
+    remaining
+    resetAt
+  }
   user(login: $username) {
     login
     name
@@ -321,12 +325,12 @@ Valide a resposta com zod antes de converter para `Grid`: se o formato mudar, o 
 
 ### Limites da API
 
-| Limite | Valor (documentação do GitHub) |
-| --- | --- |
-| Primário, token pessoal | 5.000 pontos por hora |
-| Nós por chamada | 500.000 |
-| Concorrência (secundário) | até 100 requisições simultâneas |
-| Pontos por minuto no GraphQL (secundário) | até 2.000 |
+| Limite                                    | Valor (documentação do GitHub)  |
+| ----------------------------------------- | ------------------------------- |
+| Primário, token pessoal                   | 5.000 pontos por hora           |
+| Nós por chamada                           | 500.000                         |
+| Concorrência (secundário)                 | até 100 requisições simultâneas |
+| Pontos por minuto no GraphQL (secundário) | até 2.000                       |
 
 A consulta do calendário é barata (normalmente 1 ponto; confira em `rateLimit.cost`). Com cache de algumas horas por usuário, milhares de usuários distintos por hora cabem no limite de um token.
 
@@ -338,12 +342,12 @@ A consulta do calendário é barata (normalmente 1 ponto; confira em `rateLimit.
 
 ### Casos especiais
 
-| Situação | Comportamento |
-| --- | --- |
-| Usuário não existe (`user` nulo) ou é uma organização | `notFound()`: página amigável com campo para tentar outro nome |
-| Perfil sem contribuições no ano | Grade vazia tocável (silêncio) com mensagem explicando |
-| Contribuições privadas | Só entram se a pessoa ativou essa opção no perfil; mostrar aviso discreto |
-| Limite do GitHub ou da aplicação excedido | Página de erro com o tempo estimado de retorno |
+| Situação                                              | Comportamento                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| Usuário não existe (`user` nulo) ou é uma organização | `notFound()`: página amigável com campo para tentar outro nome            |
+| Perfil sem contribuições no ano                       | Grade vazia tocável (silêncio) com mensagem explicando                    |
+| Contribuições privadas                                | Só entram se a pessoa ativou essa opção no perfil; mostrar aviso discreto |
+| Limite do GitHub ou da aplicação excedido             | Página de erro com o tempo estimado de retorno                            |
 
 ### Validação do nome de usuário
 
@@ -368,15 +372,15 @@ export const usernameSchema = z
 
 ### Escalas (semitons)
 
-| ID | Nome | Intervalos |
-| --- | --- | --- |
-| `pentMaj` | Pentatônica maior (padrão) | 0, 2, 4, 7, 9 |
-| `pentMin` | Pentatônica menor | 0, 3, 5, 7, 10 |
-| `major` | Maior | 0, 2, 4, 5, 7, 9, 11 |
-| `minor` | Menor natural | 0, 2, 3, 5, 7, 8, 10 |
-| `dorian` | Dórica | 0, 2, 3, 5, 7, 9, 10 |
-| `blues` | Blues | 0, 3, 5, 6, 7, 10 |
-| `whole` | Tons inteiros | 0, 2, 4, 6, 8, 10 |
+| ID        | Nome                       | Intervalos           |
+| --------- | -------------------------- | -------------------- |
+| `pentMaj` | Pentatônica maior (padrão) | 0, 2, 4, 7, 9        |
+| `pentMin` | Pentatônica menor          | 0, 3, 5, 7, 10       |
+| `major`   | Maior                      | 0, 2, 4, 5, 7, 9, 11 |
+| `minor`   | Menor natural              | 0, 2, 3, 5, 7, 8, 10 |
+| `dorian`  | Dórica                     | 0, 2, 3, 5, 7, 9, 10 |
+| `blues`   | Blues                      | 0, 3, 5, 6, 7, 10    |
+| `whole`   | Tons inteiros              | 0, 2, 4, 6, 8, 10    |
 
 ### Altura da nota
 
@@ -390,48 +394,48 @@ Com `octave = 3` e `root = 0` (Dó), o grau 0 é Dó3 (MIDI 48). Frequência: `4
 
 ### Força por nível
 
-| Nível | 0 | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- | --- |
+| Nível    | 0            | 1    | 2    | 3    | 4    |
+| -------- | ------------ | ---- | ---- | ---- | ---- |
 | Velocity | 0 (silêncio) | 0,30 | 0,50 | 0,75 | 1,00 |
 
 ### Modos de leitura
 
-| | Piano roll (`roll`) | Dia a dia (`day`) | Bateria (`drums`) |
-| --- | --- | --- | --- |
-| Passo | 1 coluna | 1 dia (célula) | 1 coluna |
-| Duração do passo | 1/2 batida | 1/4 de batida | 1/4 de batida |
-| Ordem | colunas, da esquerda para a direita | cronológica (coluna a coluna, de domingo a sábado) | colunas |
-| Soam juntos | as 7 linhas da coluna (acorde) | uma célula | as 7 linhas da coluna |
-| Altura | grau = `6 − linha` (domingo é o mais agudo) | grau = `(nível − 1) * 2 + (linha mod 2)` | não se aplica |
-| Duração da nota | `passo * (0,6 + 0,5 * nível)` | `passo * 1,7` | não se aplica |
-| Volume | `velocity * 0,9 / √(notas simultâneas)` | `velocity * 0,8` | `velocity * 0,9` |
-| Dia sem commit | silêncio | pausa (o tempo passa) | silêncio |
+|                  | Piano roll (`roll`)                         | Dia a dia (`day`)                                  | Bateria (`drums`)     |
+| ---------------- | ------------------------------------------- | -------------------------------------------------- | --------------------- |
+| Passo            | 1 coluna                                    | 1 dia (célula)                                     | 1 coluna              |
+| Duração do passo | 1/2 batida                                  | 1/4 de batida                                      | 1/4 de batida         |
+| Ordem            | colunas, da esquerda para a direita         | cronológica (coluna a coluna, de domingo a sábado) | colunas               |
+| Soam juntos      | as 7 linhas da coluna (acorde)              | uma célula                                         | as 7 linhas da coluna |
+| Altura           | grau = `6 − linha` (domingo é o mais agudo) | grau = `(nível − 1) * 2 + (linha mod 2)`           | não se aplica         |
+| Duração da nota  | `passo * (0,6 + 0,5 * nível)`               | `passo * 1,7`                                      | não se aplica         |
+| Volume           | `velocity * 0,9 / √(notas simultâneas)`     | `velocity * 0,8`                                   | `velocity * 0,9`      |
+| Dia sem commit   | silêncio                                    | pausa (o tempo passa)                              | silêncio              |
 
 No modo dia a dia, com só 5 níveis a altura varia pouco. Classificar a **contagem real** (`Day.count`) por percentil dentro do ano dá muito mais variedade melódica e fica como evolução.
 
 ### Bateria
 
-| Linha | Dia | Peça | Síntese sugerida |
-| --- | --- | --- | --- |
-| 0 | domingo | `cowbell` (sino) | duas ondas quadradas (560 e 845 Hz) com filtro passa-banda |
-| 1 | segunda | `clap` (palma) | ruído em passa-banda com três ataques curtos |
-| 2 | terça | `crash` (prato) | ruído com passa-alta em 6 kHz, decaimento longo |
-| 3 | quarta | `tom` | seno com queda de 200 Hz para 105 Hz |
-| 4 | quinta | `hat` (chimbal) | ruído com passa-alta em 7,5 kHz, decaimento curto |
-| 5 | sexta | `snare` (caixa) | ruído com passa-alta + tom triangular de 190 Hz |
-| 6 | sábado | `kick` (bumbo) | seno com queda de 140 Hz para 42 Hz |
+| Linha | Dia     | Peça             | Síntese sugerida                                           |
+| ----- | ------- | ---------------- | ---------------------------------------------------------- |
+| 0     | domingo | `cowbell` (sino) | duas ondas quadradas (560 e 845 Hz) com filtro passa-banda |
+| 1     | segunda | `clap` (palma)   | ruído em passa-banda com três ataques curtos               |
+| 2     | terça   | `crash` (prato)  | ruído com passa-alta em 6 kHz, decaimento longo            |
+| 3     | quarta  | `tom`            | seno com queda de 200 Hz para 105 Hz                       |
+| 4     | quinta  | `hat` (chimbal)  | ruído com passa-alta em 7,5 kHz, decaimento curto          |
+| 5     | sexta   | `snare` (caixa)  | ruído com passa-alta + tom triangular de 190 Hz            |
+| 6     | sábado  | `kick` (bumbo)   | seno com queda de 140 Hz para 42 Hz                        |
 
 Com Tone.js: `MembraneSynth` (bumbo, tom), `NoiseSynth` (caixa, chimbal, palma), `MetalSynth` (sino, prato).
 
 ### Timbres melódicos
 
-| ID | Nome | Caráter |
-| --- | --- | --- |
-| `marimba` | Marimba | seno com sobretom em 4× e decaimento rápido |
-| `bell` | Sino | síntese FM (modulador em 3,5×), decaimento longo |
-| `synth` | Sintetizador | dois dentes de serra desafinados + passa-baixa com envelope |
-| `chip` | Chiptune | onda quadrada, ataque instantâneo |
-| `soft` | Suave | triangular + seno uma oitava abaixo |
+| ID        | Nome         | Caráter                                                     |
+| --------- | ------------ | ----------------------------------------------------------- |
+| `marimba` | Marimba      | seno com sobretom em 4× e decaimento rápido                 |
+| `bell`    | Sino         | síntese FM (modulador em 3,5×), decaimento longo            |
+| `synth`   | Sintetizador | dois dentes de serra desafinados + passa-baixa com envelope |
+| `chip`    | Chiptune     | onda quadrada, ataque instantâneo                           |
+| `soft`    | Suave        | triangular + seno uma oitava abaixo                         |
 
 ### Função principal
 
@@ -451,10 +455,10 @@ Use **Tone.js** para o agendador (`Transport`), os sintetizadores e o reverb. Co
 ```ts
 // lib/audio/engine.ts
 export interface AudioEngine {
-  init(): Promise<void>;                       // chamar dentro de um clique
+  init(): Promise<void>; // chamar dentro de um clique
   play(seq: Sequence, cfg: AudioConfig, onStep: (s: Step) => void): void;
-  update(cfg: Partial<AudioConfig>): void;     // trocar timbre, bpm, volume ao vivo
-  setSequence(seq: Sequence): void;            // trocar modo ou dados sem parar
+  update(cfg: Partial<AudioConfig>): void; // trocar timbre, bpm, volume ao vivo
+  setSequence(seq: Sequence): void; // trocar modo ou dados sem parar
   stop(): void;
   renderOffline(seq: Sequence, cfg: AudioConfig): Promise<AudioBuffer>; // WAV
   dispose(): void;
@@ -491,26 +495,26 @@ export interface AudioEngine {
 
 ## 10. Rotas e contratos
 
-| Rota | Tipo | Função |
-| --- | --- | --- |
-| `/` | Página | Landing: campo de usuário, exemplo tocando |
-| `/u/[username]` | Página (servidor + cliente) | Player do usuário |
-| `/u/[username]/opengraph-image` | Imagem | Pré-visualização para redes sociais |
-| `/api/contributions/[username]` | Route Handler `GET` | JSON da grade |
-| `/sobre` | Página | Privacidade, créditos, aviso de marca |
+| Rota                            | Tipo                        | Função                                     |
+| ------------------------------- | --------------------------- | ------------------------------------------ |
+| `/`                             | Página                      | Landing: campo de usuário, exemplo tocando |
+| `/u/[username]`                 | Página (servidor + cliente) | Player do usuário                          |
+| `/u/[username]/opengraph-image` | Imagem                      | Pré-visualização para redes sociais        |
+| `/api/contributions/[username]` | Route Handler `GET`         | JSON da grade                              |
+| `/sobre`                        | Página                      | Privacidade, créditos, aviso de marca      |
 
 ### Parâmetros da URL
 
-| Param | Valores | Padrão |
-| --- | --- | --- |
-| `m` (modo) | `roll`, `day`, `drums` | `roll` |
-| `s` (escala) | ids da seção 7 | `pentMaj` |
-| `k` (tom) | 0–11 | `0` |
-| `o` (registro) | 2, 3, 4 | `3` |
-| `t` (timbre) | `marimba`, `bell`, `synth`, `chip`, `soft` | `marimba` |
-| `b` (andamento) | 60–200 | `120` |
-| `r` (reverb) | 0–100 | `25` |
-| `y` (ano, pós-MVP) | ano com 4 dígitos | último ano |
+| Param              | Valores                                    | Padrão     |
+| ------------------ | ------------------------------------------ | ---------- |
+| `m` (modo)         | `roll`, `day`, `drums`                     | `roll`     |
+| `s` (escala)       | ids da seção 7                             | `pentMaj`  |
+| `k` (tom)          | 0–11                                       | `0`        |
+| `o` (registro)     | 2, 3, 4                                    | `3`        |
+| `t` (timbre)       | `marimba`, `bell`, `synth`, `chip`, `soft` | `marimba`  |
+| `b` (andamento)    | 60–200                                     | `120`      |
+| `r` (reverb)       | 0–100                                      | `25`       |
+| `y` (ano, pós-MVP) | ano com 4 dígitos                          | último ano |
 
 Valide tudo com zod e use o valor padrão para qualquer parâmetro inválido: uma página nunca devolve erro 400 por causa da query string. O `username` passa sempre pelo `usernameSchema`.
 
@@ -560,12 +564,12 @@ Cabeçalho: Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400
 
 ## 12. Qualidade e testes
 
-| Nível | Ferramenta | O que cobre |
-| --- | --- | --- |
-| Unidade | Vitest | `lib/music`, `toGrid`, `usernameSchema`, `config`, datas |
-| Componente | Vitest + Testing Library | Controles, hit-test do `GridCanvas`, `UserForm` |
-| Ponta a ponta | Playwright | Fluxos principais com a API do GitHub simulada |
-| Manual | Aparelhos reais | iOS Safari, Android Chrome, Chrome, Firefox e Safari no desktop |
+| Nível         | Ferramenta               | O que cobre                                                     |
+| ------------- | ------------------------ | --------------------------------------------------------------- |
+| Unidade       | Vitest                   | `lib/music`, `toGrid`, `usernameSchema`, `config`, datas        |
+| Componente    | Vitest + Testing Library | Controles, hit-test do `GridCanvas`, `UserForm`                 |
+| Ponta a ponta | Playwright               | Fluxos principais com a API do GitHub simulada                  |
+| Manual        | Aparelhos reais          | iOS Safari, Android Chrome, Chrome, Firefox e Safari no desktop |
 
 **Testes de unidade essenciais.**
 
@@ -604,12 +608,12 @@ Cabeçalho: Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400
 
 ### Variáveis de ambiente (`.env.example`)
 
-| Variável | Uso | Obrigatória |
-| --- | --- | --- |
-| `GITHUB_TOKEN` | Token clássico sem escopos, só servidor | Sim |
-| `NEXT_PUBLIC_SITE_URL` | URL pública, usada em links absolutos e na imagem OG | Sim |
-| `UPSTASH_REDIS_REST_URL` | Redis do limite de uso | Em produção |
-| `UPSTASH_REDIS_REST_TOKEN` | Redis do limite de uso | Em produção |
+| Variável                   | Uso                                                  | Obrigatória |
+| -------------------------- | ---------------------------------------------------- | ----------- |
+| `GITHUB_TOKEN`             | Token clássico sem escopos, só servidor              | Sim         |
+| `NEXT_PUBLIC_SITE_URL`     | URL pública, usada em links absolutos e na imagem OG | Sim         |
+| `UPSTASH_REDIS_REST_URL`   | Redis do limite de uso                               | Em produção |
+| `UPSTASH_REDIS_REST_TOKEN` | Redis do limite de uso                               | Em produção |
 
 Sem as variáveis do Upstash, o limite fica desligado em desenvolvimento e registra um aviso.
 
@@ -627,13 +631,13 @@ Sem as variáveis do Upstash, o limite fica desligado em desenvolvimento e regis
 
 ### Metas de desempenho
 
-| Métrica | Meta |
-| --- | --- |
-| LCP da página do player | menor que 2,5 s em 4G |
-| JavaScript inicial (antes do Tone.js) | menor que 150 KB gzip |
-| Tone.js | carregado só no primeiro Tocar |
-| INP | menor que 200 ms |
-| Reprodução | sem falhas audíveis por pelo menos 3 minutos contínuos |
+| Métrica                               | Meta                                                   |
+| ------------------------------------- | ------------------------------------------------------ |
+| LCP da página do player               | menor que 2,5 s em 4G                                  |
+| JavaScript inicial (antes do Tone.js) | menor que 150 KB gzip                                  |
+| Tone.js                               | carregado só no primeiro Tocar                         |
+| INP                                   | menor que 200 ms                                       |
+| Reprodução                            | sem falhas audíveis por pelo menos 3 minutos contínuos |
 
 ---
 
@@ -664,15 +668,15 @@ Sem as variáveis do Upstash, o limite fica desligado em desenvolvimento e regis
 
 ## 17. Riscos e perguntas em aberto
 
-| Item | Risco ou dúvida | Mitigação ou decisão |
-| --- | --- | --- |
-| Limite do GitHub | Pico de uso esgota os 5.000 pontos por hora | Cache longo, limite por IP e, depois, GitHub App |
-| Token e escopos | Tokens de granularidade fina podem não consultar outros usuários | Testar cedo; usar token clássico sem escopos no MVP |
-| Áudio em segundo plano | Falhas com a aba oculta | Validar o relógio do Tone.js; avisar na interface se necessário |
-| iOS | Interruptor de silêncio e políticas de áudio | Testar em aparelho real |
-| Segurança do Next | Releases mensais de segurança | Renovate e atualização semanal |
-| Contagem real | O modo dia a dia usa só 5 níveis | Usar `Day.count` por percentil depois do MVP |
-| Privacidade | Mostrar dados de terceiros sem consentimento | Só dados públicos; avaliar uma opção de "não listar meu perfil" |
+| Item                   | Risco ou dúvida                                                  | Mitigação ou decisão                                            |
+| ---------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| Limite do GitHub       | Pico de uso esgota os 5.000 pontos por hora                      | Cache longo, limite por IP e, depois, GitHub App                |
+| Token e escopos        | Tokens de granularidade fina podem não consultar outros usuários | Testar cedo; usar token clássico sem escopos no MVP             |
+| Áudio em segundo plano | Falhas com a aba oculta                                          | Validar o relógio do Tone.js; avisar na interface se necessário |
+| iOS                    | Interruptor de silêncio e políticas de áudio                     | Testar em aparelho real                                         |
+| Segurança do Next      | Releases mensais de segurança                                    | Renovate e atualização semanal                                  |
+| Contagem real          | O modo dia a dia usa só 5 níveis                                 | Usar `Day.count` por percentil depois do MVP                    |
+| Privacidade            | Mostrar dados de terceiros sem consentimento                     | Só dados públicos; avaliar uma opção de "não listar meu perfil" |
 
 ---
 
