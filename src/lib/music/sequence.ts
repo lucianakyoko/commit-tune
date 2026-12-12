@@ -1,6 +1,10 @@
 import { degreeToMidi } from "./scales";
 import type { Config, Grid, Level, NoteEvent, Sequence, Step } from "./types";
 import {
+  DAY_DURATION_STEPS,
+  DAY_STEP_BEATS,
+  DAY_VELOCITY_SCALE,
+  degreeForDay,
   degreeForRow,
   durationStepsForLevel,
   normalizeChordVelocity,
@@ -10,10 +14,18 @@ import {
 
 /** Converte as colunas da grade em acordes para o modo piano roll. */
 export function buildSequence(grid: Grid, config: Config): Sequence {
-  if (config.mode !== "roll") {
-    throw new RangeError('buildSequence currently supports the "roll" mode only.');
+  if (config.mode === "day") {
+    return buildDaySequence(grid, config);
   }
 
+  if (config.mode !== "roll") {
+    throw new RangeError('buildSequence currently supports the "roll" and "day" modes only.');
+  }
+
+  return buildRollSequence(grid, config);
+}
+
+function buildRollSequence(grid: Grid, config: Config): Sequence {
   const steps: Step[] = Array.from({ length: grid.cols }, (_, col) => {
     const activeCells: { cellIndex: number; row: number; level: Exclude<Level, 0> }[] = [];
 
@@ -43,4 +55,35 @@ export function buildSequence(grid: Grid, config: Config): Sequence {
   });
 
   return { steps, stepBeats: ROLL_STEP_BEATS };
+}
+
+function buildDaySequence(grid: Grid, config: Config): Sequence {
+  const steps: Step[] = [];
+
+  grid.cells.forEach((day, cellIndex) => {
+    if (day === null) return;
+
+    const row = cellIndex % 7;
+    const col = Math.floor(cellIndex / 7);
+    const isActive = day.level !== 0;
+    const events: NoteEvent[] = [];
+
+    if (day.level !== 0) {
+      events.push({
+        kind: "note",
+        midi: degreeToMidi(degreeForDay(day.level, row), config),
+        velocity: velocityForLevel(day.level) * DAY_VELOCITY_SCALE,
+        durationSteps: DAY_DURATION_STEPS,
+      });
+    }
+
+    steps.push({
+      index: steps.length,
+      col,
+      cellIndexes: isActive ? [cellIndex] : [],
+      events,
+    });
+  });
+
+  return { steps, stepBeats: DAY_STEP_BEATS };
 }

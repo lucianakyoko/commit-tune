@@ -102,7 +102,34 @@ describe("piano roll sequence", () => {
     expect(asNoteEvent(events[0]).midi).toBeGreaterThan(asNoteEvent(events[6]).midi);
   });
 
-  it("rejects modes that are not implemented yet", () => {
-    expect(() => buildSequence(grid([], 0), { ...config, mode: "day" })).toThrow(RangeError);
+  it("rejects the drums mode until its mapping is implemented", () => {
+    expect(() => buildSequence(grid([], 0), { ...config, mode: "drums" })).toThrow(RangeError);
+  });
+
+  it("keeps silent days as pauses and skips null future cells", () => {
+    const sequence = buildSequence(grid([day(0), null, day(1)], 1), { ...config, mode: "day" });
+
+    expect(sequence.stepBeats).toBe(0.25);
+    expect(sequence.steps).toHaveLength(2);
+    expect(sequence.steps[0]).toMatchObject({ index: 0, col: 0, cellIndexes: [], events: [] });
+    expect(sequence.steps[1]).toMatchObject({
+      index: 1,
+      col: 0,
+      cellIndexes: [2],
+      events: [{ kind: "note", velocity: 0.24, durationSteps: 1.7 }],
+    });
+  });
+
+  it("maps day levels and row parity to notes in chronological order", () => {
+    const cells: (Day | null)[] = Array.from({ length: 14 }, () => null);
+    cells[0] = day(1);
+    cells[1] = day(1);
+    cells[7] = day(2);
+
+    const sequence = buildSequence(grid(cells, 2), { ...config, mode: "day" });
+    const events = sequence.steps.map((step) => asNoteEvent(step.events[0]));
+
+    expect(sequence.steps.map((step) => step.col)).toEqual([0, 0, 1]);
+    expect(events.map((event) => event.midi)).toEqual([48, 50, 52]);
   });
 });

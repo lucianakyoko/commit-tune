@@ -1,7 +1,10 @@
 import type { Level } from "./types";
 
 export const ROLL_STEP_BEATS = 0.5;
+export const DAY_STEP_BEATS = 0.25;
 export const MAX_CHORD_VELOCITY = 0.9;
+export const DAY_VELOCITY_SCALE = 0.8;
+export const DAY_DURATION_STEPS = 1.7;
 
 const VELOCITY_BY_LEVEL: Record<Level, number> = {
   0: 0,
@@ -17,6 +20,14 @@ export function degreeForRow(row: number): number {
   }
 
   return 6 - row;
+}
+
+export function degreeForDay(level: Exclude<Level, 0>, row: number): number {
+  if (!Number.isInteger(row) || row < 0 || row > 6) {
+    throw new RangeError("Grid row must be an integer from 0 to 6.");
+  }
+
+  return (level - 1) * 2 + (row % 2);
 }
 
 export function velocityForLevel(level: Level): number {
