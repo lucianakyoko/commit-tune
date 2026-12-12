@@ -46,9 +46,7 @@ const userSchema = z.object({
 });
 
 export const contributionsResponseSchema = z.object({
-  data: z.object({
-    user: userSchema.nullable(),
-  }),
+  user: userSchema.nullable(),
 });
 
 export type ContributionsResponse = z.infer<typeof contributionsResponseSchema>;

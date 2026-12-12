@@ -16,7 +16,7 @@ export function toGrid(
   response: ContributionsResponse,
   today: string = new Date().toISOString().slice(0, 10),
 ): Grid {
-  const user = response.data.user;
+  const user = response.user;
 
   if (!user) {
     throw new Error("Cannot create a contributions grid for a missing GitHub user.");

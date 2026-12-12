@@ -6,32 +6,29 @@ import { toGrid } from "../toGrid";
 
 describe("contributionsResponseSchema", () => {
   it("validates the anonymized GitHub contribution response fixture", () => {
-    expect(contributionsResponseSchema.parse(fixture)).toEqual(fixture);
+    expect(contributionsResponseSchema.parse(fixture.data)).toEqual(fixture.data);
   });
 
   it("rejects a response with an unexpected contribution level", () => {
     const invalidResponse: unknown = {
-      ...fixture,
-      data: {
-        ...fixture.data,
-        user: {
-          ...fixture.data.user,
-          contributionsCollection: {
-            ...fixture.data.user!.contributionsCollection,
-            contributionCalendar: {
-              ...fixture.data.user!.contributionsCollection.contributionCalendar,
-              weeks: fixture.data.user!.contributionsCollection.contributionCalendar.weeks.map(
-                (week, index) =>
-                  index === 0
-                    ? {
-                        ...week,
-                        contributionDays: week.contributionDays.map((day, dayIndex) =>
-                          dayIndex === 0 ? { ...day, contributionLevel: "UNRECOGNIZED" } : day,
-                        ),
-                      }
-                    : week,
-              ),
-            },
+      ...fixture.data,
+      user: {
+        ...fixture.data.user,
+        contributionsCollection: {
+          ...fixture.data.user!.contributionsCollection,
+          contributionCalendar: {
+            ...fixture.data.user!.contributionsCollection.contributionCalendar,
+            weeks: fixture.data.user!.contributionsCollection.contributionCalendar.weeks.map(
+              (week, index) =>
+                index === 0
+                  ? {
+                      ...week,
+                      contributionDays: week.contributionDays.map((day, dayIndex) =>
+                        dayIndex === 0 ? { ...day, contributionLevel: "UNRECOGNIZED" } : day,
+                      ),
+                    }
+                  : week,
+            ),
           },
         },
       },
@@ -42,7 +39,7 @@ describe("contributionsResponseSchema", () => {
 });
 
 describe("toGrid", () => {
-  const response = contributionsResponseSchema.parse(fixture);
+  const response = contributionsResponseSchema.parse(fixture.data);
 
   it("maps the GitHub login to Grid.username and contribution levels to music levels", () => {
     const grid = toGrid(response, "2026-01-10");
