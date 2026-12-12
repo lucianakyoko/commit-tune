@@ -4,9 +4,12 @@ import {
   DAY_DURATION_STEPS,
   DAY_STEP_BEATS,
   DAY_VELOCITY_SCALE,
+  DRUM_STEP_BEATS,
+  DRUM_VELOCITY_SCALE,
   degreeForDay,
   degreeForRow,
   durationStepsForLevel,
+  drumPieceForRow,
   normalizeChordVelocity,
   ROLL_STEP_BEATS,
   velocityForLevel,
@@ -14,15 +17,16 @@ import {
 
 /** Converte as colunas da grade em acordes para o modo piano roll. */
 export function buildSequence(grid: Grid, config: Config): Sequence {
-  if (config.mode === "day") {
-    return buildDaySequence(grid, config);
+  switch (config.mode) {
+    case "roll":
+      return buildRollSequence(grid, config);
+    case "day":
+      return buildDaySequence(grid, config);
+    case "drums":
+      return buildDrumSequence(grid);
+    default:
+      throw new RangeError("Unsupported sequence mode.");
   }
-
-  if (config.mode !== "roll") {
-    throw new RangeError('buildSequence currently supports the "roll" and "day" modes only.');
-  }
-
-  return buildRollSequence(grid, config);
 }
 
 function buildRollSequence(grid: Grid, config: Config): Sequence {
@@ -86,4 +90,34 @@ function buildDaySequence(grid: Grid, config: Config): Sequence {
   });
 
   return { steps, stepBeats: DAY_STEP_BEATS };
+}
+
+function buildDrumSequence(grid: Grid): Sequence {
+  const steps: Step[] = Array.from({ length: grid.cols }, (_, col) => {
+    const activeCells: { cellIndex: number; row: number; level: Exclude<Level, 0> }[] = [];
+
+    for (let row = 0; row < 7; row += 1) {
+      const cellIndex = col * 7 + row;
+      const day = grid.cells[cellIndex];
+
+      if (day && day.level !== 0) {
+        activeCells.push({ cellIndex, row, level: day.level });
+      }
+    }
+
+    const events: NoteEvent[] = activeCells.map(({ row, level }) => ({
+      kind: "drum",
+      piece: drumPieceForRow(row),
+      velocity: velocityForLevel(level) * DRUM_VELOCITY_SCALE,
+    }));
+
+    return {
+      index: col,
+      col,
+      cellIndexes: activeCells.map(({ cellIndex }) => cellIndex),
+      events,
+    };
+  });
+
+  return { steps, stepBeats: DRUM_STEP_BEATS };
 }

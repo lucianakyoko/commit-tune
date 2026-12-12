@@ -1,10 +1,22 @@
-import type { Level } from "./types";
+import type { DrumPiece, Level } from "./types";
 
 export const ROLL_STEP_BEATS = 0.5;
 export const DAY_STEP_BEATS = 0.25;
+export const DRUM_STEP_BEATS = 0.25;
 export const MAX_CHORD_VELOCITY = 0.9;
 export const DAY_VELOCITY_SCALE = 0.8;
+export const DRUM_VELOCITY_SCALE = 0.9;
 export const DAY_DURATION_STEPS = 1.7;
+
+const DRUM_PIECE_BY_ROW: readonly DrumPiece[] = [
+  "cowbell",
+  "clap",
+  "crash",
+  "tom",
+  "hat",
+  "snare",
+  "kick",
+];
 
 const VELOCITY_BY_LEVEL: Record<Level, number> = {
   0: 0,
@@ -28,6 +40,20 @@ export function degreeForDay(level: Exclude<Level, 0>, row: number): number {
   }
 
   return (level - 1) * 2 + (row % 2);
+}
+
+export function drumPieceForRow(row: number): DrumPiece {
+  if (!Number.isInteger(row) || row < 0 || row > 6) {
+    throw new RangeError("Grid row must be an integer from 0 to 6.");
+  }
+
+  const piece = DRUM_PIECE_BY_ROW[row];
+
+  if (!piece) {
+    throw new RangeError("No drum piece is mapped to this grid row.");
+  }
+
+  return piece;
 }
 
 export function velocityForLevel(level: Level): number {

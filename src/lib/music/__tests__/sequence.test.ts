@@ -42,6 +42,14 @@ function asNoteEvent(event: NoteEvent | undefined): Extract<NoteEvent, { kind: "
   return event;
 }
 
+function asDrumEvent(event: NoteEvent | undefined): Extract<NoteEvent, { kind: "drum" }> {
+  if (!event || event.kind !== "drum") {
+    throw new Error("Expected a drum event.");
+  }
+
+  return event;
+}
+
 describe("piano roll sequence", () => {
   it("keeps an empty column as a step without events", () => {
     const sequence = buildSequence(
@@ -102,10 +110,6 @@ describe("piano roll sequence", () => {
     expect(asNoteEvent(events[0]).midi).toBeGreaterThan(asNoteEvent(events[6]).midi);
   });
 
-  it("rejects the drums mode until its mapping is implemented", () => {
-    expect(() => buildSequence(grid([], 0), { ...config, mode: "drums" })).toThrow(RangeError);
-  });
-
   it("keeps silent days as pauses and skips null future cells", () => {
     const sequence = buildSequence(grid([day(0), null, day(1)], 1), { ...config, mode: "day" });
 
@@ -131,5 +135,35 @@ describe("piano roll sequence", () => {
 
     expect(sequence.steps.map((step) => step.col)).toEqual([0, 0, 1]);
     expect(events.map((event) => event.midi)).toEqual([48, 50, 52]);
+  });
+
+  it("maps Sunday to cowbell and Saturday to kick", () => {
+    const cells = Array.from({ length: 7 }, () => day(1));
+
+    const sequence = buildSequence(grid(cells, 1), { ...config, mode: "drums" });
+    const events = sequence.steps[0]?.events ?? [];
+    const pieces = events.map((event) => asDrumEvent(event).piece);
+
+    expect(sequence.stepBeats).toBe(0.25);
+    expect(pieces).toEqual(["cowbell", "clap", "crash", "tom", "hat", "snare", "kick"]);
+    expect(pieces[0]).toBe("cowbell");
+    expect(pieces[6]).toBe("kick");
+  });
+
+  it("scales drum velocity by contribution level", () => {
+    const cells: (Day | null)[] = Array.from({ length: 28 }, () => null);
+    const levels = [1, 2, 3, 4] as const;
+
+    levels.forEach((level, col) => {
+      cells[col * 7] = day(level);
+    });
+
+    const sequence = buildSequence(grid(cells, levels.length), { ...config, mode: "drums" });
+    const velocities = sequence.steps.map((step) => asDrumEvent(step.events[0]).velocity);
+
+    expect(velocities[0]).toBeCloseTo(0.27);
+    expect(velocities[1]).toBeCloseTo(0.45);
+    expect(velocities[2]).toBeCloseTo(0.675);
+    expect(velocities[3]).toBeCloseTo(0.9);
   });
 });
