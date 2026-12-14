@@ -102,9 +102,8 @@ export function GridCanvas({
   const layoutRef = useRef<HitTestLayout | null>(null);
   const paintGestureRef = useRef<PaintGesture | null>(null);
   const tapGestureRef = useRef<TapGesture | null>(null);
-  const [paintedState, setPaintedState] = useState({ grid, cells: grid.cells });
   const [brush, setBrush] = useState<Level>(3);
-  const cells = paintedState.grid === grid ? paintedState.cells : grid.cells;
+  const cells = grid.cells;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -256,10 +255,7 @@ export function GridCanvas({
     const currentDay = cells[index];
     if (!currentDay || currentDay.level === level) return;
 
-    const updatedCells = [...cells];
     const paintedDay = { ...currentDay, level };
-    updatedCells[index] = paintedDay;
-    setPaintedState({ grid, cells: updatedCells });
     onPaint?.(paintedDay, index, level);
   }
 

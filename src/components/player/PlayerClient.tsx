@@ -14,22 +14,26 @@ import { buildSequence } from "@/lib/music/sequence";
 import type { Config, Grid, Level, Step } from "@/lib/music/types";
 import type { AudioEngine } from "@/lib/audio/engine";
 
-interface PlayerDemoProps {
+interface PlayerClientProps {
   grid: Grid;
 }
 
-export function PlayerDemo({ grid }: PlayerDemoProps) {
+export function PlayerClient({ grid }: PlayerClientProps) {
   const engineRef = useRef<AudioEngine | null>(null);
   const enginePromiseRef = useRef<Promise<AudioEngine> | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const cursorQueueRef = useRef<{ step: Step; audioTime: number; duration: number }[]>([]);
   const cursorEndTimeRef = useRef<number | null>(null);
   const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG, volume: 70, loop: true });
+  const configRef = useRef(config);
   const [playing, setPlaying] = useState(false);
+  const playingRef = useRef(false);
+  const mountedRef = useRef(true);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("Pronto para tocar a grade de exemplo.");
   const [currentStep, setCurrentStep] = useState<Step | null>(null);
-  const sequence = useMemo(() => buildSequence(grid, config), [grid, config]);
+  const [editedGrid, setEditedGrid] = useState(grid);
+  const sequence = useMemo(() => buildSequence(editedGrid, config), [editedGrid, config]);
 
   function stopCursorAnimation() {
     if (animationFrameRef.current !== null) {
@@ -64,6 +68,7 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
       ) {
         animationFrameRef.current = null;
         cursorEndTimeRef.current = null;
+        playingRef.current = false;
         setCurrentStep(null);
         setPlaying(false);
         setStatus("Reprodução concluída.");
@@ -76,24 +81,30 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
     animationFrameRef.current = requestAnimationFrame(frame);
   }
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      playingRef.current = false;
       if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
       cursorQueueRef.current = [];
+      cursorEndTimeRef.current = null;
+      engineRef.current?.stop();
       engineRef.current?.dispose();
       engineRef.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.update(config);
-    if (playing) engine.setSequence(sequence);
-  }, [config, playing, sequence]);
+    if (playingRef.current) engine.setSequence(sequence);
+  }, [config, sequence]);
 
   function updateConfig<Key extends keyof Config>(key: Key, value: Config[Key]) {
+    configRef.current = { ...configRef.current, [key]: value };
     setConfig((current) => ({ ...current, [key]: value }));
   }
 
@@ -105,7 +116,11 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
       pending = (async () => {
         const engine = await loadAudioEngine();
         await engine.init();
-        engine.update(config);
+        if (!mountedRef.current) {
+          engine.dispose();
+          throw new Error("Player unmounted before audio initialization completed.");
+        }
+        engine.update(configRef.current);
         engineRef.current = engine;
         return engine;
       })();
@@ -135,18 +150,21 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
         engine.previewNote(degreeToMidi(degree, config), 0.2);
       }
     } catch {
-      setStatus("Não foi possível tocar a prévia. Tente ativar o áudio com Tocar.");
+      if (mountedRef.current) {
+        setStatus("Não foi possível tocar a prévia. Tente ativar o áudio com Tocar.");
+      }
     }
   }
 
   async function togglePlayback() {
     if (loading) return;
-    if (playing) {
+    if (playingRef.current) {
       engineRef.current?.stop();
       stopCursorAnimation();
       cursorQueueRef.current = [];
       cursorEndTimeRef.current = null;
       setCurrentStep(null);
+      playingRef.current = false;
       setPlaying(false);
       setStatus("Reprodução parada.");
       return;
@@ -160,15 +178,17 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
       cursorEndTimeRef.current = null;
       setCurrentStep(null);
       engine.play(sequence, config, (step, audioTime, duration) => {
+        if (!mountedRef.current) return;
         cursorQueueRef.current.push({ step, audioTime, duration });
       });
+      playingRef.current = true;
       setPlaying(true);
       setStatus("Reproduzindo a grade de exemplo.");
       animateCursor();
     } catch {
-      setStatus("Não foi possível iniciar o áudio. Tente novamente.");
+      if (mountedRef.current) setStatus("Não foi possível iniciar o áudio. Tente novamente.");
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }
 
@@ -177,24 +197,36 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
       <section
         className="grid gap-4 rounded-2xl border p-4 sm:p-6"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-        aria-label="Grade de contribuições"
+        aria-label="Player de contribuições"
       >
         <div className="grid gap-1">
           <h2 className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase">
-            Exemplo simulado
+            {editedGrid.username ? `Contribuições de ${editedGrid.username}` : "Exemplo simulado"}
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            {grid.cols} semanas · da mais antiga à mais recente
+            {editedGrid.cols} semanas · da mais antiga à mais recente ·{" "}
+            {editedGrid.cells.filter((day) => day?.level).length} dias ativos
           </p>
         </div>
         <GridCanvas
-          grid={grid}
+          grid={editedGrid}
           mode={config.mode}
+          scale={config.scale}
+          root={config.root}
+          octave={config.octave}
           cursorCol={currentStep?.col ?? null}
-          onPaint={(_day, index, level) => void previewPaint(index, level)}
+          onPaint={(day, index, level) => {
+            setEditedGrid((current) => {
+              const cells = [...current.cells];
+              cells[index] = day;
+              const total = cells.reduce((sum, cell) => sum + (cell?.count ?? 0), 0);
+              return { ...current, cells, total };
+            });
+            void previewPaint(index, level);
+          }}
         />
         <Transport
-          grid={grid}
+          grid={editedGrid}
           playing={playing}
           loading={loading}
           loop={config.loop}

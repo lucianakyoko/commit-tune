@@ -1,4 +1,4 @@
-import { PlayerDemo } from "@/components/player/PlayerDemo";
+import { PlayerClient } from "@/components/player/PlayerClient";
 import { generateSampleGrid } from "@/lib/music/sampleGrid";
 
 const sampleGrid = generateSampleGrid("sinfonia");
@@ -23,7 +23,7 @@ export default function DevPage() {
           </p>
         </header>
 
-        <PlayerDemo grid={sampleGrid} />
+        <PlayerClient grid={sampleGrid} />
       </div>
     </main>
   );
