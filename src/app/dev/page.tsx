@@ -1,5 +1,4 @@
-import { GridCanvas } from "@/components/player/GridCanvas";
-import { AudioUnlockButton } from "@/components/player/AudioUnlockButton";
+import { PlayerDemo } from "@/components/player/PlayerDemo";
 import { generateSampleGrid } from "@/lib/music/sampleGrid";
 
 const sampleGrid = generateSampleGrid("sinfonia");
@@ -24,22 +23,7 @@ export default function DevPage() {
           </p>
         </header>
 
-        <section
-          className="grid gap-4 rounded-2xl border p-4 sm:p-6"
-          style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-          aria-label="Grade de contribuições"
-        >
-          <div className="grid gap-1">
-            <h2 className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase">
-              Exemplo simulado
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              53 semanas · da mais antiga à mais recente
-            </p>
-          </div>
-          <GridCanvas grid={sampleGrid} mode="roll" />
-          <AudioUnlockButton />
-        </section>
+        <PlayerDemo grid={sampleGrid} />
       </div>
     </main>
   );

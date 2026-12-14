@@ -5,17 +5,22 @@ import type { TimbreId } from "@/lib/music/types";
 
 type ToneModule = typeof Tone;
 type PolySynthNode = InstanceType<ToneModule["PolySynth"]>;
+type AudioOutput = InstanceType<ToneModule["Gain"]>;
 
 export interface MelodicInstrument {
   triggerAttackRelease(midi: number, duration: number, time?: number, velocity?: number): void;
   dispose(): void;
 }
 
-export function createMelodicInstrument(tone: ToneModule, timbre: TimbreId): MelodicInstrument {
+export function createMelodicInstrument(
+  tone: ToneModule,
+  timbre: TimbreId,
+  output?: AudioOutput,
+): MelodicInstrument {
   const nodes: PolySynthNode[] = [];
 
   const add = (node: PolySynthNode) => {
-    nodes.push(node.toDestination());
+    nodes.push(output ? node.connect(output) : node.toDestination());
   };
 
   switch (timbre) {
