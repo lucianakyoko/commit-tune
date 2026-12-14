@@ -1,0 +1,111 @@
+{
+  "data": {
+    "user": {
+      "login": "sample-user",
+      "name": "Sample User",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4",
+      "contributionsCollection": {
+        "restrictedContributionsCount": 0,
+        "contributionCalendar": {
+          "totalContributions": 21,
+          "weeks": [
+            {
+              "firstDay": "2025-12-28",
+              "contributionDays": [
+                {
+                  "date": "2025-12-28",
+                  "weekday": 0,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2025-12-29",
+                  "weekday": 1,
+                  "contributionCount": 1,
+                  "contributionLevel": "FIRST_QUARTILE"
+                },
+                {
+                  "date": "2025-12-30",
+                  "weekday": 2,
+                  "contributionCount": 2,
+                  "contributionLevel": "SECOND_QUARTILE"
+                },
+                {
+                  "date": "2025-12-31",
+                  "weekday": 3,
+                  "contributionCount": 3,
+                  "contributionLevel": "THIRD_QUARTILE"
+                },
+                {
+                  "date": "2026-01-01",
+                  "weekday": 4,
+                  "contributionCount": 4,
+                  "contributionLevel": "FOURTH_QUARTILE"
+                },
+                {
+                  "date": "2026-01-02",
+                  "weekday": 5,
+                  "contributionCount": 5,
+                  "contributionLevel": "FOURTH_QUARTILE"
+                },
+                {
+                  "date": "2026-01-03",
+                  "weekday": 6,
+                  "contributionCount": 6,
+                  "contributionLevel": "FOURTH_QUARTILE"
+                }
+              ]
+            },
+            {
+              "firstDay": "2026-01-04",
+              "contributionDays": [
+                {
+                  "date": "2026-01-04",
+                  "weekday": 0,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2026-01-05",
+                  "weekday": 1,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2026-01-06",
+                  "weekday": 2,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2026-01-07",
+                  "weekday": 3,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2026-01-08",
+                  "weekday": 4,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2026-01-09",
+                  "weekday": 5,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                },
+                {
+                  "date": "2026-01-10",
+                  "weekday": 6,
+                  "contributionCount": 0,
+                  "contributionLevel": "NONE"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
