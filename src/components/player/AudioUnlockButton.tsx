@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { TimbreId } from "@/lib/music/types";
 
 import { loadAudioEngine } from "@/lib/audio/engine";
 import type { AudioEngine } from "@/lib/audio/engine";
@@ -10,6 +11,7 @@ export function AudioUnlockButton() {
   const [status, setStatus] = useState("O áudio só é carregado quando você ativa.");
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(false);
+  const [timbre, setTimbre] = useState<TimbreId>("marimba");
 
   useEffect(
     () => () => {
@@ -27,6 +29,7 @@ export function AudioUnlockButton() {
     try {
       const engine = await loadAudioEngine();
       await engine.init();
+      engine.setTimbre(timbre);
       engineRef.current = engine;
       setActive(true);
       setStatus("Áudio pronto para tocar.");
@@ -51,6 +54,40 @@ export function AudioUnlockButton() {
       <p className="text-text-secondary text-sm" role="status" aria-live="polite">
         {status}
       </p>
+      <label className="flex items-center gap-2 text-sm">
+        Timbre
+        <select
+          className="rounded-lg border bg-transparent px-3 py-2"
+          value={timbre}
+          onChange={(event) => {
+            const nextTimbre = event.target.value as TimbreId;
+            setTimbre(nextTimbre);
+            engineRef.current?.setTimbre(nextTimbre);
+          }}
+          aria-label="Selecionar timbre"
+        >
+          <option value="marimba">Marimba</option>
+          <option value="bell">Sino</option>
+          <option value="synth">Sintetizador</option>
+          <option value="chip">Chiptune</option>
+          <option value="soft">Suave</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        className="rounded-xl border px-4 py-2 text-sm font-medium"
+        disabled={!active}
+        onClick={() => {
+          try {
+            engineRef.current?.previewNote(60);
+            setStatus(`Tocando uma nota de ${timbre}.`);
+          } catch {
+            setStatus("Não foi possível tocar a nota.");
+          }
+        }}
+      >
+        Ouvir timbre
+      </button>
     </div>
   );
 }

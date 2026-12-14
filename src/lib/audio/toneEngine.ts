@@ -1,5 +1,6 @@
 import type { AudioEngine, AudioConfig } from "./engine";
-import type { Sequence, Step } from "@/lib/music/types";
+import type { Sequence, Step, TimbreId } from "@/lib/music/types";
+import { createMelodicInstrument, type MelodicInstrument } from "./instruments";
 
 type ToneModule = typeof import("tone");
 
@@ -7,6 +8,16 @@ export function createToneEngine(): AudioEngine {
   let toneModule: ToneModule | null = null;
   let toneModulePromise: Promise<ToneModule> | null = null;
   let initialized = false;
+  let timbre: TimbreId = "marimba";
+  let instrument: MelodicInstrument | null = null;
+
+  function replaceInstrument(nextTimbre: TimbreId) {
+    if (timbre === nextTimbre && instrument) return;
+    instrument?.dispose();
+    instrument = null;
+    timbre = nextTimbre;
+    if (initialized && toneModule) instrument = createMelodicInstrument(toneModule, timbre);
+  }
 
   async function loadTone(): Promise<ToneModule> {
     toneModulePromise ??= import("tone");
@@ -19,6 +30,7 @@ export function createToneEngine(): AudioEngine {
       const tone = await loadTone();
       await tone.start();
       initialized = true;
+      replaceInstrument(timbre);
     },
 
     play(sequence: Sequence, config: AudioConfig, onStep: (step: Step) => void) {
@@ -30,7 +42,17 @@ export function createToneEngine(): AudioEngine {
     },
 
     update(config: Partial<AudioConfig>) {
-      void config;
+      if (config.timbre) replaceInstrument(config.timbre);
+    },
+
+    setTimbre(nextTimbre: TimbreId) {
+      replaceInstrument(nextTimbre);
+    },
+
+    previewNote(midi: number, duration = 0.7) {
+      if (!initialized || !instrument)
+        throw new Error("Call init() from a user gesture before previewing audio.");
+      instrument.triggerAttackRelease(midi, duration, toneModule?.now() ?? 0);
     },
 
     setSequence(sequence: Sequence) {
@@ -52,6 +74,8 @@ export function createToneEngine(): AudioEngine {
     },
 
     dispose() {
+      instrument?.dispose();
+      instrument = null;
       if (!toneModule) return;
 
       const transport = toneModule.getTransport();

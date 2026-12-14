@@ -1,4 +1,4 @@
-import type { Config, Sequence, Step } from "@/lib/music/types";
+import type { Config, Sequence, Step, TimbreId } from "@/lib/music/types";
 
 export type AudioConfig = Config;
 
@@ -6,6 +6,8 @@ export interface AudioEngine {
   init(): Promise<void>;
   play(seq: Sequence, cfg: AudioConfig, onStep: (step: Step) => void): void;
   update(cfg: Partial<AudioConfig>): void;
+  previewNote(midi: number, duration?: number): void;
+  setTimbre(timbre: TimbreId): void;
   setSequence(seq: Sequence): void;
   stop(): void;
   renderOffline(seq: Sequence, cfg: AudioConfig): Promise<AudioBuffer>;
