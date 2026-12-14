@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GridCanvas } from "@/components/player/GridCanvas";
+import { Transport } from "@/components/player/Transport";
 import { DEFAULT_CONFIG } from "@/lib/config";
 import { loadAudioEngine } from "@/lib/audio/engine";
 import { buildSequence } from "@/lib/music/sequence";
-import type { Config, Grid, Mode, ScaleId, TimbreId } from "@/lib/music/types";
+import type { Config, Grid, Mode, ScaleId, Step, TimbreId } from "@/lib/music/types";
 import type { AudioEngine } from "@/lib/audio/engine";
 
 const MODE_OPTIONS: { value: Mode; label: string }[] = [
@@ -38,14 +39,65 @@ interface PlayerDemoProps {
 
 export function PlayerDemo({ grid }: PlayerDemoProps) {
   const engineRef = useRef<AudioEngine | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const cursorQueueRef = useRef<{ step: Step; audioTime: number; duration: number }[]>([]);
+  const cursorEndTimeRef = useRef<number | null>(null);
   const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG, volume: 70, loop: true });
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("Pronto para tocar a grade de exemplo.");
+  const [currentStep, setCurrentStep] = useState<Step | null>(null);
   const sequence = useMemo(() => buildSequence(grid, config), [grid, config]);
+
+  function stopCursorAnimation() {
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+  }
+
+  function animateCursor() {
+    stopCursorAnimation();
+
+    const frame = () => {
+      const engine = engineRef.current;
+      if (!engine) return;
+
+      const audioTime = engine.getAudioTime();
+      while (
+        cursorQueueRef.current.length > 0 &&
+        (cursorQueueRef.current[0]?.audioTime ?? Infinity) <= audioTime
+      ) {
+        const entry = cursorQueueRef.current.shift();
+        if (!entry) continue;
+        setCurrentStep(entry.step);
+        cursorEndTimeRef.current = entry.audioTime + entry.duration;
+      }
+
+      if (
+        !engine.isPlaying() &&
+        cursorQueueRef.current.length === 0 &&
+        cursorEndTimeRef.current !== null &&
+        audioTime >= cursorEndTimeRef.current
+      ) {
+        animationFrameRef.current = null;
+        cursorEndTimeRef.current = null;
+        setCurrentStep(null);
+        setPlaying(false);
+        setStatus("Reprodução concluída.");
+        return;
+      }
+
+      animationFrameRef.current = requestAnimationFrame(frame);
+    };
+
+    animationFrameRef.current = requestAnimationFrame(frame);
+  }
 
   useEffect(
     () => () => {
+      if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+      cursorQueueRef.current = [];
       engineRef.current?.dispose();
       engineRef.current = null;
     },
@@ -67,6 +119,10 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
     if (loading) return;
     if (playing) {
       engineRef.current?.stop();
+      stopCursorAnimation();
+      cursorQueueRef.current = [];
+      cursorEndTimeRef.current = null;
+      setCurrentStep(null);
       setPlaying(false);
       setStatus("Reprodução parada.");
       return;
@@ -78,11 +134,15 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
       const engine = engineRef.current ?? (await loadAudioEngine());
       await engine.init();
       engineRef.current = engine;
-      engine.play(sequence, config, (step) => {
-        setStatus(`Semana ${step.col + 1} · passo ${step.index + 1}`);
+      cursorQueueRef.current = [];
+      cursorEndTimeRef.current = null;
+      setCurrentStep(null);
+      engine.play(sequence, config, (step, audioTime, duration) => {
+        cursorQueueRef.current.push({ step, audioTime, duration });
       });
       setPlaying(true);
       setStatus("Reproduzindo a grade de exemplo.");
+      animateCursor();
     } catch {
       setStatus("Não foi possível iniciar o áudio. Tente novamente.");
     } finally {
@@ -108,33 +168,17 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
             {grid.cols} semanas · da mais antiga à mais recente
           </p>
         </div>
-        <GridCanvas grid={grid} mode={config.mode} />
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className="rounded-xl px-5 py-2.5 text-sm font-semibold"
-            style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
-            disabled={loading}
-            onClick={togglePlayback}
-          >
-            {loading ? "Preparando…" : playing ? "Parar" : "Tocar"}
-          </button>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={config.loop}
-              onChange={(event) => updateConfig("loop", event.target.checked)}
-            />
-            Repetir
-          </label>
-          <p
-            className="text-text-secondary min-w-0 flex-1 text-sm"
-            role="status"
-            aria-live="polite"
-          >
-            {status}
-          </p>
-        </div>
+        <GridCanvas grid={grid} mode={config.mode} cursorCol={currentStep?.col ?? null} />
+        <Transport
+          grid={grid}
+          playing={playing}
+          loading={loading}
+          loop={config.loop}
+          currentStep={currentStep}
+          statusMessage={status}
+          onTogglePlayback={togglePlayback}
+          onLoopChange={(loop) => updateConfig("loop", loop)}
+        />
       </section>
 
       <section className="grid gap-5" aria-label="Controles de som">

@@ -56,6 +56,7 @@ vi.mock("tone", () => {
   return {
     start: mocks.start,
     now: () => 4,
+    immediate: () => 4,
     Gain,
     Reverb,
     Compressor,
@@ -125,7 +126,11 @@ describe("createToneEngine", () => {
     mocks.repeatCallbacks[0]?.(5.25);
     expect(mocks.melodic.triggerAttackRelease).toHaveBeenCalledWith(60, 0.6, 5.25, 0.8);
     expect(mocks.drums.play).toHaveBeenCalledWith("kick", 5.25, 0.7);
-    expect(onStep).toHaveBeenCalledWith(step);
+    expect(onStep).toHaveBeenCalledWith(step, 5.25, 0.3);
+    expect(engine.getAudioTime()).toBe(4);
+    expect(engine.isPlaying()).toBe(true);
+    mocks.repeatCallbacks[0]?.(5.55);
+    expect(engine.isPlaying()).toBe(false);
     engine.dispose();
   });
 

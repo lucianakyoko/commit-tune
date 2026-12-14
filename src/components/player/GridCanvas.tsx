@@ -14,6 +14,7 @@ interface GridCanvasProps {
   scale?: ScaleId;
   root?: number;
   octave?: 2 | 3 | 4;
+  cursorCol?: number | null;
 }
 
 const DAY_LABELS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
@@ -90,6 +91,7 @@ export function GridCanvas({
   scale = "pentMaj",
   root = 0,
   octave = 3,
+  cursorCol = null,
 }: GridCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export function GridCanvas({
       const levels = LEVEL_TOKENS.map((token) => rootStyle.getPropertyValue(token).trim());
       const muted = rootStyle.getPropertyValue("--text-secondary").trim();
       const monoFont = rootStyle.getPropertyValue("--font-jetbrains-mono").trim();
+      const accent = rootStyle.getPropertyValue("--accent").trim();
 
       layoutRef.current = {
         cols: grid.cols,
@@ -181,6 +184,22 @@ export function GridCanvas({
         context.roundRect(x, y, cellSize, cellSize, 2.5);
         context.fill();
       });
+
+      if (cursorCol !== null && cursorCol >= 0 && cursorCol < grid.cols) {
+        const cursorX = LEFT_GUTTER + cursorCol * step;
+        context.save();
+        context.globalAlpha = 0.14;
+        context.fillStyle = accent;
+        context.fillRect(cursorX, TOP_GUTTER, step, 7 * step);
+        context.globalAlpha = 1;
+        context.strokeStyle = accent;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(cursorX + 1, TOP_GUTTER - 2);
+        context.lineTo(cursorX + 1, TOP_GUTTER + 7 * step);
+        context.stroke();
+        context.restore();
+      }
     };
 
     draw();
@@ -204,7 +223,22 @@ export function GridCanvas({
       themeObserver.disconnect();
       colorScheme.removeEventListener("change", draw);
     };
-  }, [cells, grid, mode, octave, root, scale]);
+  }, [cells, cursorCol, grid, mode, octave, root, scale]);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const layout = layoutRef.current;
+    if (!scroller || !layout || cursorCol === null || cursorCol === undefined) return;
+
+    const cursorX = LEFT_GUTTER + cursorCol * layout.step;
+    const visibleRight = scroller.scrollLeft + scroller.clientWidth - layout.step * 4;
+    if (cursorX < scroller.scrollLeft + LEFT_GUTTER || cursorX > visibleRight) {
+      scroller.scrollTo({
+        left: Math.max(0, cursorX - LEFT_GUTTER - 20),
+        behavior: "smooth",
+      });
+    }
+  }, [cursorCol]);
 
   function getCellIndex(event: ReactPointerEvent<HTMLCanvasElement>): number | null {
     const layout = layoutRef.current;

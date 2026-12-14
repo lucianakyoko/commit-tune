@@ -16,6 +16,8 @@ describe("AudioUnlockButton", () => {
     previewNote: vi.fn(),
     setTimbre: vi.fn(),
     previewDrum: vi.fn(),
+    getAudioTime: vi.fn(() => 0),
+    isPlaying: vi.fn(() => false),
     setSequence: vi.fn(),
     stop: vi.fn(),
     renderOffline: vi.fn(),

@@ -30,7 +30,7 @@ export function createToneEngine(): AudioEngine {
   let mixer: Mixer | null = null;
   let sequence: Sequence | null = null;
   let config: AudioConfig = { ...DEFAULT_CONFIG };
-  let onStep: ((step: Step) => void) | null = null;
+  let onStep: ((step: Step, audioTime: number, stepDuration: number) => void) | null = null;
   let stepIndex = 0;
   let scheduleId: number | null = null;
   let playing = false;
@@ -115,7 +115,7 @@ export function createToneEngine(): AudioEngine {
           }
         }
 
-        onStep?.(step);
+        onStep?.(step, time, (activeSequence.stepBeats * 60) / Math.max(config.bpm, 1));
         stepIndex += 1;
       },
       interval,
@@ -168,7 +168,11 @@ export function createToneEngine(): AudioEngine {
       applyMix(config);
     },
 
-    play(nextSequence: Sequence, nextConfig: AudioConfig, callback: (step: Step) => void) {
+    play(
+      nextSequence: Sequence,
+      nextConfig: AudioConfig,
+      callback: (step: Step, audioTime: number, stepDuration: number) => void,
+    ) {
       if (!initialized || !toneModule || !mixer) {
         throw new Error("Call init() from a user gesture before playing audio.");
       }
@@ -221,6 +225,14 @@ export function createToneEngine(): AudioEngine {
       if (!initialized || !drumKit)
         throw new Error("Call init() from a user gesture before previewing drums.");
       drumKit.play(piece, toneModule?.now() ?? 0, velocity);
+    },
+
+    getAudioTime() {
+      return toneModule?.immediate() ?? 0;
+    },
+
+    isPlaying() {
+      return playing;
     },
 
     setSequence(nextSequence: Sequence) {
