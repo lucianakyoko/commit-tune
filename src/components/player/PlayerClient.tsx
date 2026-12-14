@@ -1,0 +1,250 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { GridCanvas } from "@/components/player/GridCanvas";
+import { ModeSwitch } from "@/components/player/ModeSwitch";
+import { SoundControls } from "@/components/player/SoundControls";
+import { Transport } from "@/components/player/Transport";
+import { DEFAULT_CONFIG } from "@/lib/config";
+import { loadAudioEngine } from "@/lib/audio/engine";
+import { degreeForDay, degreeForRow, drumPieceForRow, velocityForLevel } from "@/lib/music/mapping";
+import { degreeToMidi } from "@/lib/music/scales";
+import { buildSequence } from "@/lib/music/sequence";
+import type { Config, Grid, Level, Step } from "@/lib/music/types";
+import type { AudioEngine } from "@/lib/audio/engine";
+
+interface PlayerClientProps {
+  grid: Grid;
+}
+
+export function PlayerClient({ grid }: PlayerClientProps) {
+  const engineRef = useRef<AudioEngine | null>(null);
+  const enginePromiseRef = useRef<Promise<AudioEngine> | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const cursorQueueRef = useRef<{ step: Step; audioTime: number; duration: number }[]>([]);
+  const cursorEndTimeRef = useRef<number | null>(null);
+  const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG, volume: 70, loop: true });
+  const configRef = useRef(config);
+  const [playing, setPlaying] = useState(false);
+  const playingRef = useRef(false);
+  const mountedRef = useRef(true);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState("Pronto para tocar a grade de exemplo.");
+  const [currentStep, setCurrentStep] = useState<Step | null>(null);
+  const [editedGrid, setEditedGrid] = useState(grid);
+  const sequence = useMemo(() => buildSequence(editedGrid, config), [editedGrid, config]);
+
+  function stopCursorAnimation() {
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+  }
+
+  function animateCursor() {
+    stopCursorAnimation();
+
+    const frame = () => {
+      const engine = engineRef.current;
+      if (!engine) return;
+
+      const audioTime = engine.getAudioTime();
+      while (
+        cursorQueueRef.current.length > 0 &&
+        (cursorQueueRef.current[0]?.audioTime ?? Infinity) <= audioTime
+      ) {
+        const entry = cursorQueueRef.current.shift();
+        if (!entry) continue;
+        setCurrentStep(entry.step);
+        cursorEndTimeRef.current = entry.audioTime + entry.duration;
+      }
+
+      if (
+        !engine.isPlaying() &&
+        cursorQueueRef.current.length === 0 &&
+        cursorEndTimeRef.current !== null &&
+        audioTime >= cursorEndTimeRef.current
+      ) {
+        animationFrameRef.current = null;
+        cursorEndTimeRef.current = null;
+        playingRef.current = false;
+        setCurrentStep(null);
+        setPlaying(false);
+        setStatus("Reprodução concluída.");
+        return;
+      }
+
+      animationFrameRef.current = requestAnimationFrame(frame);
+    };
+
+    animationFrameRef.current = requestAnimationFrame(frame);
+  }
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      playingRef.current = false;
+      if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+      cursorQueueRef.current = [];
+      cursorEndTimeRef.current = null;
+      engineRef.current?.stop();
+      engineRef.current?.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.update(config);
+    if (playingRef.current) engine.setSequence(sequence);
+  }, [config, sequence]);
+
+  function updateConfig<Key extends keyof Config>(key: Key, value: Config[Key]) {
+    configRef.current = { ...configRef.current, [key]: value };
+    setConfig((current) => ({ ...current, [key]: value }));
+  }
+
+  async function ensureEngine(): Promise<AudioEngine> {
+    if (engineRef.current) return engineRef.current;
+
+    let pending = enginePromiseRef.current;
+    if (!pending) {
+      pending = (async () => {
+        const engine = await loadAudioEngine();
+        await engine.init();
+        if (!mountedRef.current) {
+          engine.dispose();
+          throw new Error("Player unmounted before audio initialization completed.");
+        }
+        engine.update(configRef.current);
+        engineRef.current = engine;
+        return engine;
+      })();
+      enginePromiseRef.current = pending;
+    }
+
+    try {
+      return await pending;
+    } catch (error) {
+      if (enginePromiseRef.current === pending) enginePromiseRef.current = null;
+      throw error;
+    }
+  }
+
+  async function previewPaint(index: number, level: Level) {
+    if (level === 0) return;
+
+    try {
+      const engine = await ensureEngine();
+      const row = index % 7;
+      const velocity = velocityForLevel(level);
+      if (config.mode === "drums") {
+        engine.previewDrum(drumPieceForRow(row), velocity * 0.9);
+      } else {
+        const degree =
+          config.mode === "day" ? degreeForDay(level as Exclude<Level, 0>, row) : degreeForRow(row);
+        engine.previewNote(degreeToMidi(degree, config), 0.2);
+      }
+    } catch {
+      if (mountedRef.current) {
+        setStatus("Não foi possível tocar a prévia. Tente ativar o áudio com Tocar.");
+      }
+    }
+  }
+
+  async function togglePlayback() {
+    if (loading) return;
+    if (playingRef.current) {
+      engineRef.current?.stop();
+      stopCursorAnimation();
+      cursorQueueRef.current = [];
+      cursorEndTimeRef.current = null;
+      setCurrentStep(null);
+      playingRef.current = false;
+      setPlaying(false);
+      setStatus("Reprodução parada.");
+      return;
+    }
+
+    setLoading(true);
+    setStatus("Preparando áudio…");
+    try {
+      const engine = await ensureEngine();
+      cursorQueueRef.current = [];
+      cursorEndTimeRef.current = null;
+      setCurrentStep(null);
+      engine.play(sequence, config, (step, audioTime, duration) => {
+        if (!mountedRef.current) return;
+        cursorQueueRef.current.push({ step, audioTime, duration });
+      });
+      playingRef.current = true;
+      setPlaying(true);
+      setStatus("Reproduzindo a grade de exemplo.");
+      animateCursor();
+    } catch {
+      if (mountedRef.current) setStatus("Não foi possível iniciar o áudio. Tente novamente.");
+    } finally {
+      if (mountedRef.current) setLoading(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-6">
+      <section
+        className="grid gap-4 rounded-2xl border p-4 sm:p-6"
+        style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+        aria-label="Player de contribuições"
+      >
+        <div className="grid gap-1">
+          <h2 className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase">
+            {editedGrid.username ? `Contribuições de ${editedGrid.username}` : "Exemplo simulado"}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {editedGrid.cols} semanas · da mais antiga à mais recente ·{" "}
+            {editedGrid.cells.filter((day) => day?.level).length} dias ativos
+          </p>
+        </div>
+        <GridCanvas
+          grid={editedGrid}
+          mode={config.mode}
+          scale={config.scale}
+          root={config.root}
+          octave={config.octave}
+          cursorCol={currentStep?.col ?? null}
+          onPaint={(day, index, level) => {
+            setEditedGrid((current) => {
+              const cells = [...current.cells];
+              cells[index] = day;
+              const total = cells.reduce((sum, cell) => sum + (cell?.count ?? 0), 0);
+              return { ...current, cells, total };
+            });
+            void previewPaint(index, level);
+          }}
+        />
+        <Transport
+          grid={editedGrid}
+          playing={playing}
+          loading={loading}
+          loop={config.loop}
+          currentStep={currentStep}
+          statusMessage={status}
+          onTogglePlayback={togglePlayback}
+          onLoopChange={(loop) => updateConfig("loop", loop)}
+        />
+      </section>
+
+      <section className="grid gap-5" aria-label="Controles de som">
+        <ModeSwitch mode={config.mode} onModeChange={(mode) => updateConfig("mode", mode)} />
+        <SoundControls
+          config={config}
+          disabledMelodicControls={config.mode === "drums"}
+          onChange={updateConfig}
+        />
+      </section>
+    </div>
+  );
+}
