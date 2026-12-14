@@ -25,7 +25,7 @@ const contributionDaySchema = z.object({
 
 const contributionWeekSchema = z.object({
   firstDay: z.iso.date(),
-  contributionDays: z.array(contributionDaySchema).length(7),
+  contributionDays: z.array(contributionDaySchema).min(1).max(7),
 });
 
 const contributionCalendarSchema = z.object({

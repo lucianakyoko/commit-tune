@@ -43,7 +43,7 @@ export function SoundControls({
     <section className="grid gap-3" aria-labelledby="sound-controls-label">
       <h2
         id="sound-controls-label"
-        className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase"
+        className="text-text-secondary font-mono text-xs tracking-widest uppercase"
       >
         Som
       </h2>
@@ -113,7 +113,7 @@ export function SoundControls({
         />
       </div>
       {disabledMelodicControls && (
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="text-text-secondary text-xs">
           Escala, tom, registro e timbre ficam indisponíveis no modo Bateria.
         </p>
       )}
@@ -138,11 +138,7 @@ function SelectField({ id, label, value, options, disabled, onValueChange }: Sel
       aria-labelledby={`${id}-label`}
       aria-disabled={disabled}
     >
-      <label
-        id={`${id}-label`}
-        className="text-xs text-[var(--text-secondary)] uppercase"
-        htmlFor={id}
-      >
+      <label id={`${id}-label`} className="text-text-secondary text-xs uppercase" htmlFor={id}>
         {label}
       </label>
       <fieldset disabled={disabled} inert={disabled} className="contents">
@@ -187,7 +183,7 @@ interface RangeFieldProps {
 function RangeField({ id, label, value, min, max, suffix, onValueChange }: RangeFieldProps) {
   return (
     <div className="grid min-w-0 gap-2">
-      <div className="flex justify-between gap-2 text-xs text-[var(--text-secondary)] uppercase">
+      <div className="text-text-secondary flex justify-between gap-2 text-xs uppercase">
         <label id={`${id}-label`} htmlFor={id}>
           {label}
         </label>

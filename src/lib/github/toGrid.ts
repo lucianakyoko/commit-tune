@@ -52,7 +52,7 @@ export function toGrid(
     ...(user.name ? { name: user.name } : {}),
     ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
     from: firstWeek.firstDay,
-    to: lastWeek.contributionDays[6]?.date ?? lastWeek.firstDay,
+    to: lastWeek.contributionDays.at(-1)?.date ?? lastWeek.firstDay,
     total: user.contributionsCollection.contributionCalendar.totalContributions,
     cols: weeks.length,
     cells,

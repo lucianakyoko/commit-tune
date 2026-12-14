@@ -30,10 +30,11 @@ export function PlayerClient({ grid }: PlayerClientProps) {
   const playingRef = useRef(false);
   const mountedRef = useRef(true);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState("Pronto para tocar a grade de exemplo.");
+  const [status, setStatus] = useState(`Pronto para tocar as contribuições de ${grid.username}.`);
   const [currentStep, setCurrentStep] = useState<Step | null>(null);
   const [editedGrid, setEditedGrid] = useState(grid);
   const sequence = useMemo(() => buildSequence(editedGrid, config), [editedGrid, config]);
+  const displayName = editedGrid.name ?? editedGrid.username;
 
   function stopCursorAnimation() {
     if (animationFrameRef.current !== null) {
@@ -183,7 +184,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
       });
       playingRef.current = true;
       setPlaying(true);
-      setStatus("Reproduzindo a grade de exemplo.");
+      setStatus(`Reproduzindo as contribuições de ${displayName}.`);
       animateCursor();
     } catch {
       if (mountedRef.current) setStatus("Não foi possível iniciar o áudio. Tente novamente.");
@@ -200,10 +201,10 @@ export function PlayerClient({ grid }: PlayerClientProps) {
         aria-label="Player de contribuições"
       >
         <div className="grid gap-1">
-          <h2 className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase">
+          <h2 className="ext-text-secondary font-mono text-xs tracking-widest uppercase">
             {editedGrid.username ? `Contribuições de ${editedGrid.username}` : "Exemplo simulado"}
           </h2>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="ext-text-secondary text-sm">
             {editedGrid.cols} semanas · da mais antiga à mais recente ·{" "}
             {editedGrid.cells.filter((day) => day?.level).length} dias ativos
           </p>

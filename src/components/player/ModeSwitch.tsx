@@ -33,7 +33,7 @@ export function ModeSwitch({ mode, onModeChange }: ModeSwitchProps) {
     <div className="grid gap-2">
       <h2
         id="mode-switch-label"
-        className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase"
+        className="text-text-secondary font-mono text-xs tracking-widest uppercase"
       >
         Como a grade é lida
       </h2>
@@ -60,7 +60,7 @@ export function ModeSwitch({ mode, onModeChange }: ModeSwitchProps) {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <p className="max-w-2xl text-sm text-[var(--text-secondary)]" aria-live="polite">
+      <p className="text-text-secondary max-w-2xl text-sm" aria-live="polite">
         {selectedMode?.help ?? "Escolha como a grade será transformada em som."}
       </p>
     </div>
