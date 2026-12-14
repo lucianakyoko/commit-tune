@@ -166,13 +166,12 @@ export function GridCanvas({
         }
       }
 
-      for (let row = 0; row < 7; row += 1) {
-        context.fillText(
-          rowLabel(row, mode, scale, root, octave),
-          0,
-          TOP_GUTTER + row * step + cellSize * 0.8,
-        );
-      }
+      const labels = Array.from({ length: 7 }, (_, row) =>
+        rowLabel(row, mode, scale, root, octave),
+      );
+      labels.forEach((label, row) => {
+        context.fillText(label, 0, TOP_GUTTER + row * step + cellSize * 0.8);
+      });
 
       cells.forEach((day, index) => {
         if (!day) return;
@@ -325,7 +324,10 @@ export function GridCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Grade editável de contribuições de ${grid.cols} semanas por 7 dias, no modo ${mode}.`}
+          aria-label={`Grade editável de contribuições de ${grid.cols} semanas por 7 dias, no modo ${mode}. Rótulos das linhas: ${Array.from(
+            { length: 7 },
+            (_, row) => rowLabel(row, mode, scale, root, octave),
+          ).join(", ")}.`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
