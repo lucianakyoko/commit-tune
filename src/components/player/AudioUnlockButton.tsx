@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TimbreId } from "@/lib/music/types";
+import type { DrumPiece } from "@/lib/music/types";
 
 import { loadAudioEngine } from "@/lib/audio/engine";
 import type { AudioEngine } from "@/lib/audio/engine";
@@ -12,6 +13,7 @@ export function AudioUnlockButton() {
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(false);
   const [timbre, setTimbre] = useState<TimbreId>("marimba");
+  const [drum, setDrum] = useState<DrumPiece>("kick");
 
   useEffect(
     () => () => {
@@ -87,6 +89,38 @@ export function AudioUnlockButton() {
         }}
       >
         Ouvir timbre
+      </button>
+      <label className="flex items-center gap-2 text-sm">
+        Peça da bateria
+        <select
+          className="rounded-lg border bg-transparent px-3 py-2"
+          value={drum}
+          onChange={(event) => setDrum(event.target.value as DrumPiece)}
+          aria-label="Selecionar peça da bateria"
+        >
+          <option value="cowbell">Sino</option>
+          <option value="clap">Palma</option>
+          <option value="crash">Prato</option>
+          <option value="tom">Tom</option>
+          <option value="hat">Chimbal</option>
+          <option value="snare">Caixa</option>
+          <option value="kick">Bumbo</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        className="rounded-xl border px-4 py-2 text-sm font-medium"
+        disabled={!active}
+        onClick={() => {
+          try {
+            engineRef.current?.previewDrum(drum);
+            setStatus(`Tocando ${drum}.`);
+          } catch {
+            setStatus("Não foi possível tocar a peça de bateria.");
+          }
+        }}
+      >
+        Ouvir bateria
       </button>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { AudioEngine, AudioConfig } from "./engine";
 import type { Sequence, Step, TimbreId } from "@/lib/music/types";
 import { createMelodicInstrument, type MelodicInstrument } from "./instruments";
+import { createDrumKit, type DrumKit } from "./drums";
 
 type ToneModule = typeof import("tone");
 
@@ -10,6 +11,7 @@ export function createToneEngine(): AudioEngine {
   let initialized = false;
   let timbre: TimbreId = "marimba";
   let instrument: MelodicInstrument | null = null;
+  let drumKit: DrumKit | null = null;
 
   function replaceInstrument(nextTimbre: TimbreId) {
     if (timbre === nextTimbre && instrument) return;
@@ -31,6 +33,7 @@ export function createToneEngine(): AudioEngine {
       await tone.start();
       initialized = true;
       replaceInstrument(timbre);
+      drumKit ??= createDrumKit(tone);
     },
 
     play(sequence: Sequence, config: AudioConfig, onStep: (step: Step) => void) {
@@ -55,6 +58,12 @@ export function createToneEngine(): AudioEngine {
       instrument.triggerAttackRelease(midi, duration, toneModule?.now() ?? 0);
     },
 
+    previewDrum(piece, velocity = 0.8) {
+      if (!initialized || !drumKit)
+        throw new Error("Call init() from a user gesture before previewing drums.");
+      drumKit.play(piece, toneModule?.now() ?? 0, velocity);
+    },
+
     setSequence(sequence: Sequence) {
       void sequence;
     },
@@ -76,6 +85,8 @@ export function createToneEngine(): AudioEngine {
     dispose() {
       instrument?.dispose();
       instrument = null;
+      drumKit?.dispose();
+      drumKit = null;
       if (!toneModule) return;
 
       const transport = toneModule.getTransport();
