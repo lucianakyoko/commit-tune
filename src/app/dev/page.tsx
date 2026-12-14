@@ -1,4 +1,5 @@
 import { GridCanvas } from "@/components/player/GridCanvas";
+import { AudioUnlockButton } from "@/components/player/AudioUnlockButton";
 import { generateSampleGrid } from "@/lib/music/sampleGrid";
 
 const sampleGrid = generateSampleGrid("sinfonia");
@@ -37,6 +38,7 @@ export default function DevPage() {
             </p>
           </div>
           <GridCanvas grid={sampleGrid} mode="roll" />
+          <AudioUnlockButton />
         </section>
       </div>
     </main>

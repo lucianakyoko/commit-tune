@@ -1,0 +1,19 @@
+import type { Config, Sequence, Step } from "@/lib/music/types";
+
+export type AudioConfig = Config;
+
+export interface AudioEngine {
+  init(): Promise<void>;
+  play(seq: Sequence, cfg: AudioConfig, onStep: (step: Step) => void): void;
+  update(cfg: Partial<AudioConfig>): void;
+  setSequence(seq: Sequence): void;
+  stop(): void;
+  renderOffline(seq: Sequence, cfg: AudioConfig): Promise<AudioBuffer>;
+  dispose(): void;
+}
+
+/** Loads the implementation in a separate chunk; call this only after a user gesture. */
+export async function loadAudioEngine(): Promise<AudioEngine> {
+  const { createToneEngine } = await import("./toneEngine");
+  return createToneEngine();
+}
