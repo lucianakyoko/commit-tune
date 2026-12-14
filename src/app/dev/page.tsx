@@ -37,18 +37,6 @@ export default function DevPage() {
             </p>
           </div>
           <GridCanvas grid={sampleGrid} mode="roll" />
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-            <span>Menos</span>
-            {([0, 1, 2, 3, 4] as const).map((level) => (
-              <span
-                key={level}
-                className="size-3 rounded-[3px]"
-                style={{ background: `var(--l${level})` }}
-                aria-label={`Nível ${level}`}
-              />
-            ))}
-            <span>Mais</span>
-          </div>
         </section>
       </div>
     </main>

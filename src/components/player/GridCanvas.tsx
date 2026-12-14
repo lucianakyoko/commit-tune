@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
-import type { Grid, Mode, ScaleId } from "@/lib/music/types";
+import type { Grid, Level, Mode, ScaleId } from "@/lib/music/types";
 import { SCALE_INTERVALS } from "@/lib/music/scales";
+
+import { hitTest, type HitTestLayout } from "./hitTest";
 
 interface GridCanvasProps {
   grid: Grid;
@@ -49,6 +52,17 @@ const TOP_GUTTER = 20;
 const MIN_STEP = 12;
 const MAX_STEP = 18;
 
+interface PaintGesture {
+  pointerId: number;
+  level: Level;
+  lastIndex: number | null;
+}
+
+interface TapGesture {
+  pointerId: number;
+  index: number;
+}
+
 function rowLabel(
   row: number,
   mode: Mode,
@@ -79,6 +93,12 @@ export function GridCanvas({
 }: GridCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const layoutRef = useRef<HitTestLayout | null>(null);
+  const paintGestureRef = useRef<PaintGesture | null>(null);
+  const tapGestureRef = useRef<TapGesture | null>(null);
+  const [paintedState, setPaintedState] = useState({ grid, cells: grid.cells });
+  const [brush, setBrush] = useState<Level>(3);
+  const cells = paintedState.grid === grid ? paintedState.cells : grid.cells;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -103,6 +123,16 @@ export function GridCanvas({
       const levels = LEVEL_TOKENS.map((token) => rootStyle.getPropertyValue(token).trim());
       const muted = rootStyle.getPropertyValue("--text-secondary").trim();
       const monoFont = rootStyle.getPropertyValue("--font-jetbrains-mono").trim();
+
+      layoutRef.current = {
+        cols: grid.cols,
+        rows: 7,
+        step,
+        cellSize,
+        left: LEFT_GUTTER,
+        top: TOP_GUTTER,
+        cells,
+      };
 
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
@@ -138,7 +168,7 @@ export function GridCanvas({
         );
       }
 
-      grid.cells.forEach((day, index) => {
+      cells.forEach((day, index) => {
         if (!day) return;
 
         context.fillStyle = levels[day.level] ?? levels[0] ?? "#e1e8e3";
@@ -157,6 +187,7 @@ export function GridCanvas({
 
     const resizeObserver = new ResizeObserver(draw);
     resizeObserver.observe(scroller);
+    window.addEventListener("resize", draw);
 
     const themeObserver = new MutationObserver(draw);
     themeObserver.observe(document.documentElement, {
@@ -169,24 +200,127 @@ export function GridCanvas({
 
     return () => {
       resizeObserver.disconnect();
+      window.removeEventListener("resize", draw);
       themeObserver.disconnect();
       colorScheme.removeEventListener("change", draw);
     };
-  }, [grid, mode, octave, root, scale]);
+  }, [cells, grid, mode, octave, root, scale]);
+
+  function getCellIndex(event: ReactPointerEvent<HTMLCanvasElement>): number | null {
+    const layout = layoutRef.current;
+    if (!layout) return null;
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return hitTest(event.clientX - bounds.left, event.clientY - bounds.top, layout);
+  }
+
+  function applyPaint(index: number, level: Level) {
+    const currentDay = cells[index];
+    if (!currentDay || currentDay.level === level) return;
+
+    const updatedCells = [...cells];
+    updatedCells[index] = { ...currentDay, level };
+    setPaintedState({ grid, cells: updatedCells });
+  }
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    const index = getCellIndex(event);
+    if (index === null) return;
+
+    if (event.pointerType === "touch") {
+      tapGestureRef.current = { pointerId: event.pointerId, index };
+      return;
+    }
+
+    const currentDay = cells[index];
+    if (!currentDay) return;
+
+    const level = currentDay.level === brush ? 0 : brush;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    paintGestureRef.current = { pointerId: event.pointerId, level, lastIndex: index };
+    applyPaint(index, level);
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const gesture = paintGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+
+    const index = getCellIndex(event);
+    if (index === gesture.lastIndex) return;
+
+    gesture.lastIndex = index;
+    if (index !== null) applyPaint(index, gesture.level);
+  }
+
+  function handlePointerUp(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const tap = tapGestureRef.current;
+    if (tap?.pointerId === event.pointerId) {
+      const index = getCellIndex(event);
+      if (index === tap.index) {
+        const currentDay = cells[index];
+        if (currentDay) applyPaint(index, currentDay.level === brush ? 0 : brush);
+      }
+
+      tapGestureRef.current = null;
+    }
+
+    if (paintGestureRef.current?.pointerId === event.pointerId) {
+      paintGestureRef.current = null;
+    }
+  }
+
+  function handlePointerCancel(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (tapGestureRef.current?.pointerId === event.pointerId) tapGestureRef.current = null;
+    if (paintGestureRef.current?.pointerId === event.pointerId) paintGestureRef.current = null;
+  }
 
   return (
-    <div
-      ref={scrollerRef}
-      className="w-full overflow-x-auto overscroll-x-contain"
-      role="region"
-      aria-label="Grade de contribuições. Role horizontalmente para ver todas as semanas."
-      tabIndex={0}
-    >
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={`Grade de contribuições de ${grid.cols} semanas por 7 dias, no modo ${mode}.`}
-      />
+    <div className="grid gap-3">
+      <div
+        ref={scrollerRef}
+        className="w-full overflow-x-auto overscroll-x-contain"
+        role="region"
+        aria-label="Grade de contribuições. Role horizontalmente para ver todas as semanas."
+        tabIndex={0}
+      >
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={`Grade editável de contribuições de ${grid.cols} semanas por 7 dias, no modo ${mode}.`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          style={{ touchAction: "pan-x pan-y", cursor: "pointer" }}
+        />
+      </div>
+      <div
+        className="text-text-secondary flex flex-wrap items-center gap-2 text-xs"
+        role="group"
+        aria-label="Pincel de intensidade"
+      >
+        <span>Pincel</span>
+        {([0, 1, 2, 3, 4] as const).map((level) => (
+          <button
+            key={level}
+            type="button"
+            className="size-5 cursor-pointer rounded-lg border"
+            style={{
+              background: `var(--l${level})`,
+              borderColor: "var(--border)",
+              outline: brush === level ? "2px solid var(--accent)" : undefined,
+              outlineOffset: brush === level ? "2px" : undefined,
+            }}
+            aria-label={`Pincel nível ${level}${level === 0 ? ", apagar" : ""}`}
+            aria-pressed={brush === level}
+            onClick={() => setBrush(level)}
+          />
+        ))}
+        <span className="ml-1">Clique ou arraste para pintar</span>
+      </div>
     </div>
   );
 }
