@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GridCanvas } from "@/components/player/GridCanvas";
+import { EmptyProfileNotice } from "@/components/user-page/EmptyProfileNotice";
 import { ModeSwitch } from "@/components/player/ModeSwitch";
 import { SoundControls } from "@/components/player/SoundControls";
 import { Transport } from "@/components/player/Transport";
@@ -209,6 +210,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
             {editedGrid.cells.filter((day) => day?.level).length} dias ativos
           </p>
         </div>
+        {editedGrid.total === 0 ? <EmptyProfileNotice username={editedGrid.username} /> : null}
         <GridCanvas
           grid={editedGrid}
           mode={config.mode}
