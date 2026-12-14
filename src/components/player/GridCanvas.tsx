@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import type { Grid, Level, Mode, ScaleId } from "@/lib/music/types";
+import type { Day } from "@/lib/music/types";
 import { SCALE_INTERVALS } from "@/lib/music/scales";
 
+import { BrushPicker } from "./BrushPicker";
 import { hitTest, type HitTestLayout } from "./hitTest";
 
 interface GridCanvasProps {
@@ -15,6 +17,7 @@ interface GridCanvasProps {
   root?: number;
   octave?: 2 | 3 | 4;
   cursorCol?: number | null;
+  onPaint?(day: Day, index: number, level: Level): void;
 }
 
 const DAY_LABELS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
@@ -92,6 +95,7 @@ export function GridCanvas({
   root = 0,
   octave = 3,
   cursorCol = null,
+  onPaint,
 }: GridCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -253,8 +257,10 @@ export function GridCanvas({
     if (!currentDay || currentDay.level === level) return;
 
     const updatedCells = [...cells];
-    updatedCells[index] = { ...currentDay, level };
+    const paintedDay = { ...currentDay, level };
+    updatedCells[index] = paintedDay;
     setPaintedState({ grid, cells: updatedCells });
+    onPaint?.(paintedDay, index, level);
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLCanvasElement>) {
@@ -331,30 +337,7 @@ export function GridCanvas({
           style={{ touchAction: "pan-x pan-y", cursor: "pointer" }}
         />
       </div>
-      <div
-        className="text-text-secondary flex flex-wrap items-center gap-2 text-xs"
-        role="group"
-        aria-label="Pincel de intensidade"
-      >
-        <span>Pincel</span>
-        {([0, 1, 2, 3, 4] as const).map((level) => (
-          <button
-            key={level}
-            type="button"
-            className="size-5 cursor-pointer rounded-lg border"
-            style={{
-              background: `var(--l${level})`,
-              borderColor: "var(--border)",
-              outline: brush === level ? "2px solid var(--accent)" : undefined,
-              outlineOffset: brush === level ? "2px" : undefined,
-            }}
-            aria-label={`Pincel nível ${level}${level === 0 ? ", apagar" : ""}`}
-            aria-pressed={brush === level}
-            onClick={() => setBrush(level)}
-          />
-        ))}
-        <span className="ml-1">Clique ou arraste para pintar</span>
-      </div>
+      <BrushPicker value={brush} onValueChange={setBrush} />
     </div>
   );
 }

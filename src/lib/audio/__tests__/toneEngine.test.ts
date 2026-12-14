@@ -155,4 +155,16 @@ describe("createToneEngine", () => {
     expect(mocks.cancel).toHaveBeenCalled();
     engine.dispose();
   });
+
+  it("briefly opens and fades the master gain for a note preview while stopped", async () => {
+    const engine = createToneEngine();
+    await engine.init();
+
+    engine.previewNote(60, 0.2);
+
+    expect(mocks.melodic.triggerAttackRelease).toHaveBeenCalledWith(60, 0.2, 4);
+    expect(mocks.gains[1]?.gain.rampTo).toHaveBeenCalledWith(1, 0.01, 4);
+    expect(mocks.gains[1]?.gain.rampTo).toHaveBeenCalledWith(0, 0.035, 4.26);
+    engine.dispose();
+  });
 });

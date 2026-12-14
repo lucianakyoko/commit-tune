@@ -8,8 +8,10 @@ import { SoundControls } from "@/components/player/SoundControls";
 import { Transport } from "@/components/player/Transport";
 import { DEFAULT_CONFIG } from "@/lib/config";
 import { loadAudioEngine } from "@/lib/audio/engine";
+import { degreeForDay, degreeForRow, drumPieceForRow, velocityForLevel } from "@/lib/music/mapping";
+import { degreeToMidi } from "@/lib/music/scales";
 import { buildSequence } from "@/lib/music/sequence";
-import type { Config, Grid, Step } from "@/lib/music/types";
+import type { Config, Grid, Level, Step } from "@/lib/music/types";
 import type { AudioEngine } from "@/lib/audio/engine";
 
 interface PlayerDemoProps {
@@ -18,6 +20,7 @@ interface PlayerDemoProps {
 
 export function PlayerDemo({ grid }: PlayerDemoProps) {
   const engineRef = useRef<AudioEngine | null>(null);
+  const enginePromiseRef = useRef<Promise<AudioEngine> | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const cursorQueueRef = useRef<{ step: Step; audioTime: number; duration: number }[]>([]);
   const cursorEndTimeRef = useRef<number | null>(null);
@@ -94,6 +97,48 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
     setConfig((current) => ({ ...current, [key]: value }));
   }
 
+  async function ensureEngine(): Promise<AudioEngine> {
+    if (engineRef.current) return engineRef.current;
+
+    let pending = enginePromiseRef.current;
+    if (!pending) {
+      pending = (async () => {
+        const engine = await loadAudioEngine();
+        await engine.init();
+        engine.update(config);
+        engineRef.current = engine;
+        return engine;
+      })();
+      enginePromiseRef.current = pending;
+    }
+
+    try {
+      return await pending;
+    } catch (error) {
+      if (enginePromiseRef.current === pending) enginePromiseRef.current = null;
+      throw error;
+    }
+  }
+
+  async function previewPaint(index: number, level: Level) {
+    if (level === 0) return;
+
+    try {
+      const engine = await ensureEngine();
+      const row = index % 7;
+      const velocity = velocityForLevel(level);
+      if (config.mode === "drums") {
+        engine.previewDrum(drumPieceForRow(row), velocity * 0.9);
+      } else {
+        const degree =
+          config.mode === "day" ? degreeForDay(level as Exclude<Level, 0>, row) : degreeForRow(row);
+        engine.previewNote(degreeToMidi(degree, config), 0.2);
+      }
+    } catch {
+      setStatus("Não foi possível tocar a prévia. Tente ativar o áudio com Tocar.");
+    }
+  }
+
   async function togglePlayback() {
     if (loading) return;
     if (playing) {
@@ -110,9 +155,7 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
     setLoading(true);
     setStatus("Preparando áudio…");
     try {
-      const engine = engineRef.current ?? (await loadAudioEngine());
-      await engine.init();
-      engineRef.current = engine;
+      const engine = await ensureEngine();
       cursorQueueRef.current = [];
       cursorEndTimeRef.current = null;
       setCurrentStep(null);
@@ -144,7 +187,12 @@ export function PlayerDemo({ grid }: PlayerDemoProps) {
             {grid.cols} semanas · da mais antiga à mais recente
           </p>
         </div>
-        <GridCanvas grid={grid} mode={config.mode} cursorCol={currentStep?.col ?? null} />
+        <GridCanvas
+          grid={grid}
+          mode={config.mode}
+          cursorCol={currentStep?.col ?? null}
+          onPaint={(_day, index, level) => void previewPaint(index, level)}
+        />
         <Transport
           grid={grid}
           playing={playing}

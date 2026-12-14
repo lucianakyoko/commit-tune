@@ -218,13 +218,24 @@ export function createToneEngine(): AudioEngine {
     previewNote(midi: number, duration = 0.7) {
       if (!initialized || !instrument)
         throw new Error("Call init() from a user gesture before previewing audio.");
-      instrument.triggerAttackRelease(midi, duration, toneModule?.now() ?? 0);
+      const time = toneModule?.now() ?? 0;
+      if (!playing && mixer) {
+        mixer.master.gain.rampTo(config.volume / 100, 0.01, time);
+        mixer.master.gain.rampTo(0, 0.035, time + duration + 0.06);
+      }
+      instrument.triggerAttackRelease(midi, duration, time);
     },
 
     previewDrum(piece, velocity = 0.8) {
       if (!initialized || !drumKit)
         throw new Error("Call init() from a user gesture before previewing drums.");
-      drumKit.play(piece, toneModule?.now() ?? 0, velocity);
+      const time = toneModule?.now() ?? 0;
+      const duration = piece === "crash" ? 1.5 : piece === "kick" || piece === "tom" ? 0.45 : 0.25;
+      if (!playing && mixer) {
+        mixer.master.gain.rampTo(config.volume / 100, 0.01, time);
+        mixer.master.gain.rampTo(0, 0.035, time + duration + 0.06);
+      }
+      drumKit.play(piece, time, velocity);
     },
 
     getAudioTime() {
