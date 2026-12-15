@@ -10,7 +10,7 @@ interface UserPageErrorProps {
 export function UserPageError({ error, retry }: UserPageErrorProps) {
   return (
     <main
-      className="grid min-h-screen place-items-center px-4 py-8 sm:px-8 sm:py-12"
+      className="safe-area-page grid min-h-screen place-items-center px-4 py-8 sm:px-8 sm:py-12"
       style={{ background: "var(--background)", color: "var(--foreground)" }}
     >
       <section

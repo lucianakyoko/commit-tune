@@ -5,7 +5,7 @@ import { TryAnotherUserForm } from "@/components/user-page/TryAnotherUserForm";
 export function UserNotFound() {
   return (
     <main
-      className="min-h-screen px-4 py-8 sm:px-8 sm:py-12"
+      className="safe-area-page min-h-screen px-4 py-8 sm:px-8 sm:py-12"
       style={{ background: "var(--background)", color: "var(--foreground)" }}
     >
       <section

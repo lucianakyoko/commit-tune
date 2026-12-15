@@ -46,7 +46,7 @@ const libraries = [
 export default function AboutPage() {
   return (
     <main
-      className="min-h-screen px-4 py-8 sm:px-8 sm:py-12"
+      className="safe-area-page min-h-screen px-4 py-8 sm:px-8 sm:py-12"
       style={{ background: "var(--background)", color: "var(--foreground)" }}
     >
       <div className="mx-auto grid w-full max-w-4xl gap-7">

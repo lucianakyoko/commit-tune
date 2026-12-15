@@ -65,7 +65,11 @@ interface PaintGesture {
 interface TapGesture {
   pointerId: number;
   index: number;
+  startX: number;
+  startY: number;
 }
+
+const TAP_MOVEMENT_THRESHOLD = 8;
 
 function rowLabel(
   row: number,
@@ -281,7 +285,12 @@ export function GridCanvas({
     if (index === null) return;
 
     if (event.pointerType === "touch") {
-      tapGestureRef.current = { pointerId: event.pointerId, index };
+      tapGestureRef.current = {
+        pointerId: event.pointerId,
+        index,
+        startX: event.clientX,
+        startY: event.clientY,
+      };
       return;
     }
 
@@ -296,6 +305,16 @@ export function GridCanvas({
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const tap = tapGestureRef.current;
+    if (tap?.pointerId === event.pointerId) {
+      if (
+        Math.hypot(event.clientX - tap.startX, event.clientY - tap.startY) > TAP_MOVEMENT_THRESHOLD
+      ) {
+        tapGestureRef.current = null;
+      }
+      return;
+    }
+
     const gesture = paintGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 
@@ -329,10 +348,10 @@ export function GridCanvas({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 gap-3">
       <div
         ref={scrollerRef}
-        className="w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         role="region"
         aria-label="Grade de contribuições. Role horizontalmente para ver todas as semanas."
         tabIndex={0}
@@ -348,7 +367,7 @@ export function GridCanvas({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
-          style={{ touchAction: "pan-x pan-y", cursor: "pointer" }}
+          style={{ touchAction: "pan-x pan-y pinch-zoom", cursor: "pointer" }}
         />
       </div>
       <table className="sr-only">

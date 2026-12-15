@@ -264,7 +264,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
   return (
     <div className="grid gap-6">
       <section
-        className="grid gap-4 rounded-2xl border p-4 sm:p-6"
+        className="grid min-w-0 gap-4 rounded-2xl border p-4 sm:p-6"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         aria-label="Player de contribuições"
       >
@@ -308,7 +308,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
         <ShareMenu sequence={sequence} config={config} username={editedGrid.username} />
       </section>
 
-      <section className="grid gap-5" aria-label="Controles de som">
+      <section className="grid min-w-0 gap-5" aria-label="Controles de som">
         <ModeSwitch mode={config.mode} onModeChange={(mode) => updateConfig("mode", mode)} />
         <SoundControls
           config={config}

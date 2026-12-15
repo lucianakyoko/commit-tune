@@ -10,7 +10,7 @@ const sampleGrid = generateSampleGrid("sinfonia");
 export default function HomePage() {
   return (
     <main
-      className="min-h-screen px-4 py-8 sm:px-8 sm:py-12"
+      className="safe-area-page min-h-screen px-4 py-8 sm:px-8 sm:py-12"
       style={{ background: "var(--background)", color: "var(--foreground)" }}
     >
       <div className="mx-auto grid w-full max-w-5xl gap-7">
@@ -31,7 +31,7 @@ export default function HomePage() {
           <UserForm />
         </header>
 
-        <section className="grid gap-3" aria-labelledby="sample-title">
+        <section className="grid min-w-0 gap-3" aria-labelledby="sample-title">
           <div className="grid gap-1">
             <h2 id="sample-title" className="font-display text-xl font-semibold">
               Experimente com uma grade de exemplo
