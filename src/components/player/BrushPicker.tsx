@@ -43,7 +43,7 @@ export function BrushPicker({ value, onValueChange }: BrushPickerProps) {
           />
         ))}
       </ToggleGroup>
-      <span>Clique ou arraste para pintar</span>
+      <span>Toque para pintar · arraste com o mouse para pintar ou deslize para rolar</span>
     </div>
   );
 }

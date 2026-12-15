@@ -1,48 +1,68 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryStates } from "nuqs";
 
 import { GridCanvas } from "@/components/player/GridCanvas";
+import { EmptyProfileNotice } from "@/components/user-page/EmptyProfileNotice";
 import { ModeSwitch } from "@/components/player/ModeSwitch";
 import { SoundControls } from "@/components/player/SoundControls";
 import { Transport } from "@/components/player/Transport";
-import { DEFAULT_CONFIG } from "@/lib/config";
+import { ShareMenu } from "@/components/player/ShareMenu";
+import { configSearchParsers } from "@/lib/config";
 import { loadAudioEngine } from "@/lib/audio/engine";
 import { degreeForDay, degreeForRow, drumPieceForRow, velocityForLevel } from "@/lib/music/mapping";
 import { degreeToMidi } from "@/lib/music/scales";
 import { buildSequence } from "@/lib/music/sequence";
 import type { Config, Grid, Level, Step } from "@/lib/music/types";
 import type { AudioEngine } from "@/lib/audio/engine";
+import type { Mode, ScaleId, TimbreId } from "@/lib/music/types";
 
 interface PlayerClientProps {
   grid: Grid;
 }
 
 export function PlayerClient({ grid }: PlayerClientProps) {
+  const [queryConfig, setQueryConfig] = useQueryStates(configSearchParsers);
+  const [localConfig, setLocalConfig] = useState({ loop: true });
+  const config = useMemo<Config>(
+    () => ({
+      mode: queryConfig.m,
+      scale: queryConfig.s,
+      root: queryConfig.k,
+      octave: queryConfig.o,
+      timbre: queryConfig.t,
+      bpm: queryConfig.b,
+      reverb: queryConfig.r,
+      volume: queryConfig.v,
+      loop: localConfig.loop,
+    }),
+    [localConfig, queryConfig],
+  );
   const engineRef = useRef<AudioEngine | null>(null);
   const enginePromiseRef = useRef<Promise<AudioEngine> | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const cursorQueueRef = useRef<{ step: Step; audioTime: number; duration: number }[]>([]);
   const cursorEndTimeRef = useRef<number | null>(null);
-  const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG, volume: 70, loop: true });
   const configRef = useRef(config);
   const [playing, setPlaying] = useState(false);
   const playingRef = useRef(false);
   const mountedRef = useRef(true);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState("Pronto para tocar a grade de exemplo.");
+  const [status, setStatus] = useState(`Pronto para tocar as contribuições de ${grid.username}.`);
   const [currentStep, setCurrentStep] = useState<Step | null>(null);
   const [editedGrid, setEditedGrid] = useState(grid);
   const sequence = useMemo(() => buildSequence(editedGrid, config), [editedGrid, config]);
+  const displayName = editedGrid.name ?? editedGrid.username;
 
-  function stopCursorAnimation() {
+  const stopCursorAnimation = useCallback(() => {
     if (animationFrameRef.current !== null) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
-  }
+  }, []);
 
-  function animateCursor() {
+  const animateCursor = useCallback(() => {
     stopCursorAnimation();
 
     const frame = () => {
@@ -79,7 +99,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
     };
 
     animationFrameRef.current = requestAnimationFrame(frame);
-  }
+  }, [stopCursorAnimation]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -97,6 +117,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
   }, []);
 
   useEffect(() => {
+    configRef.current = config;
     const engine = engineRef.current;
     if (!engine) return;
     engine.update(config);
@@ -105,7 +126,36 @@ export function PlayerClient({ grid }: PlayerClientProps) {
 
   function updateConfig<Key extends keyof Config>(key: Key, value: Config[Key]) {
     configRef.current = { ...configRef.current, [key]: value };
-    setConfig((current) => ({ ...current, [key]: value }));
+
+    switch (key) {
+      case "mode":
+        void setQueryConfig({ m: value as Mode });
+        break;
+      case "scale":
+        void setQueryConfig({ s: value as ScaleId });
+        break;
+      case "root":
+        void setQueryConfig({ k: value as number });
+        break;
+      case "octave":
+        void setQueryConfig({ o: value as 2 | 3 | 4 });
+        break;
+      case "timbre":
+        void setQueryConfig({ t: value as TimbreId });
+        break;
+      case "bpm":
+        void setQueryConfig({ b: value as number });
+        break;
+      case "reverb":
+        void setQueryConfig({ r: value as number });
+        break;
+      case "volume":
+        void setQueryConfig({ v: value as number });
+        break;
+      case "loop":
+        setLocalConfig((current) => ({ ...current, loop: value as boolean }));
+        break;
+    }
   }
 
   async function ensureEngine(): Promise<AudioEngine> {
@@ -156,7 +206,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
     }
   }
 
-  async function togglePlayback() {
+  const togglePlayback = useCallback(async () => {
     if (loading) return;
     if (playingRef.current) {
       engineRef.current?.stop();
@@ -183,31 +233,52 @@ export function PlayerClient({ grid }: PlayerClientProps) {
       });
       playingRef.current = true;
       setPlaying(true);
-      setStatus("Reproduzindo a grade de exemplo.");
+      setStatus(`Reproduzindo as contribuições de ${displayName}.`);
       animateCursor();
     } catch {
       if (mountedRef.current) setStatus("Não foi possível iniciar o áudio. Tente novamente.");
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }
+  }, [animateCursor, config, displayName, loading, sequence, stopCursorAnimation]);
+
+  useEffect(() => {
+    function handleKeyboardShortcut(event: KeyboardEvent) {
+      if (
+        event.code !== "Space" ||
+        event.repeat ||
+        event.defaultPrevented ||
+        document.activeElement !== document.body ||
+        event.target !== document.body
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      void togglePlayback();
+    }
+
+    document.addEventListener("keydown", handleKeyboardShortcut);
+    return () => document.removeEventListener("keydown", handleKeyboardShortcut);
+  }, [togglePlayback]);
 
   return (
     <div className="grid gap-6">
       <section
-        className="grid gap-4 rounded-2xl border p-4 sm:p-6"
+        className="grid min-w-0 gap-4 rounded-2xl border p-4 sm:p-6"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         aria-label="Player de contribuições"
       >
         <div className="grid gap-1">
-          <h2 className="font-mono text-xs tracking-[0.1em] text-[var(--text-secondary)] uppercase">
+          <h2 className="ext-text-secondary font-mono text-xs tracking-widest uppercase">
             {editedGrid.username ? `Contribuições de ${editedGrid.username}` : "Exemplo simulado"}
           </h2>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="ext-text-secondary text-sm">
             {editedGrid.cols} semanas · da mais antiga à mais recente ·{" "}
             {editedGrid.cells.filter((day) => day?.level).length} dias ativos
           </p>
         </div>
+        {editedGrid.total === 0 ? <EmptyProfileNotice username={editedGrid.username} /> : null}
         <GridCanvas
           grid={editedGrid}
           mode={config.mode}
@@ -235,9 +306,10 @@ export function PlayerClient({ grid }: PlayerClientProps) {
           onTogglePlayback={togglePlayback}
           onLoopChange={(loop) => updateConfig("loop", loop)}
         />
+        <ShareMenu sequence={sequence} config={config} username={editedGrid.username} />
       </section>
 
-      <section className="grid gap-5" aria-label="Controles de som">
+      <section className="grid min-w-0 gap-5" aria-label="Controles de som">
         <ModeSwitch mode={config.mode} onModeChange={(mode) => updateConfig("mode", mode)} />
         <SoundControls
           config={config}

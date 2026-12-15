@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import type { Grid, Level, Mode, ScaleId } from "@/lib/music/types";
 import type { Day } from "@/lib/music/types";
@@ -65,7 +65,11 @@ interface PaintGesture {
 interface TapGesture {
   pointerId: number;
   index: number;
+  startX: number;
+  startY: number;
 }
+
+const TAP_MOVEMENT_THRESHOLD = 8;
 
 function rowLabel(
   row: number,
@@ -102,8 +106,31 @@ export function GridCanvas({
   const layoutRef = useRef<HitTestLayout | null>(null);
   const paintGestureRef = useRef<PaintGesture | null>(null);
   const tapGestureRef = useRef<TapGesture | null>(null);
+  const keyboardCellRefs = useRef(new Map<number, HTMLButtonElement>());
   const [brush, setBrush] = useState<Level>(3);
+  const [keyboardCellIndex, setKeyboardCellIndex] = useState(() =>
+    Math.max(
+      0,
+      grid.cells.findIndex((day) => day !== null),
+    ),
+  );
   const cells = grid.cells;
+  const activeDays = useMemo(() => cells.filter((day) => day && day.level > 0).length, [cells]);
+  const monthlySummary = useMemo(() => {
+    const months = new Map<string, { activeDays: number; contributions: number }>();
+
+    for (const day of cells) {
+      if (!day) continue;
+
+      const month = day.date.slice(0, 7);
+      const summary = months.get(month) ?? { activeDays: 0, contributions: 0 };
+      summary.activeDays += day.level > 0 ? 1 : 0;
+      summary.contributions += day.count;
+      months.set(month, summary);
+    }
+
+    return Array.from(months, ([month, summary]) => ({ month, ...summary }));
+  }, [cells]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -237,7 +264,7 @@ export function GridCanvas({
     if (cursorX < scroller.scrollLeft + LEFT_GUTTER || cursorX > visibleRight) {
       scroller.scrollTo({
         left: Math.max(0, cursorX - LEFT_GUTTER - 20),
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     }
   }, [cursorCol]);
@@ -258,6 +285,66 @@ export function GridCanvas({
     onPaint?.(paintedDay, index, level);
   }
 
+  function handleKeyboardCellKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+    row: number,
+  ) {
+    let nextIndex: number | null = null;
+
+    switch (event.key) {
+      case "ArrowLeft":
+        nextIndex = index - 7;
+        break;
+      case "ArrowRight":
+        nextIndex = index + 7;
+        break;
+      case "ArrowUp":
+        if (row > 0) nextIndex = index - 1;
+        break;
+      case "ArrowDown":
+        if (row < 6) nextIndex = index + 1;
+        break;
+      case "Home":
+        nextIndex = event.ctrlKey
+          ? cells.findIndex((day) => day !== null)
+          : Math.floor(index / 7) * 7 + row;
+        break;
+      case "End":
+        if (event.ctrlKey) {
+          nextIndex = -1;
+          for (let candidate = cells.length - 1; candidate >= 0; candidate -= 1) {
+            if (cells[candidate]) {
+              nextIndex = candidate;
+              break;
+            }
+          }
+        } else {
+          nextIndex = (grid.cols - 1) * 7 + row;
+        }
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    if (nextIndex === null) return;
+
+    const step =
+      event.key === "ArrowRight" || (event.key === "End" && !event.ctrlKey)
+        ? 7
+        : event.key === "ArrowLeft" || (event.key === "Home" && !event.ctrlKey)
+          ? -7
+          : nextIndex >= index
+            ? 1
+            : -1;
+    while (nextIndex >= 0 && nextIndex < cells.length && !cells[nextIndex]) nextIndex += step;
+    if (nextIndex < 0 || nextIndex >= cells.length || !cells[nextIndex]) return;
+
+    setKeyboardCellIndex(nextIndex);
+    keyboardCellRefs.current.get(nextIndex)?.focus();
+  }
+
   function handlePointerDown(event: ReactPointerEvent<HTMLCanvasElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
 
@@ -265,7 +352,12 @@ export function GridCanvas({
     if (index === null) return;
 
     if (event.pointerType === "touch") {
-      tapGestureRef.current = { pointerId: event.pointerId, index };
+      tapGestureRef.current = {
+        pointerId: event.pointerId,
+        index,
+        startX: event.clientX,
+        startY: event.clientY,
+      };
       return;
     }
 
@@ -280,6 +372,16 @@ export function GridCanvas({
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const tap = tapGestureRef.current;
+    if (tap?.pointerId === event.pointerId) {
+      if (
+        Math.hypot(event.clientX - tap.startX, event.clientY - tap.startY) > TAP_MOVEMENT_THRESHOLD
+      ) {
+        tapGestureRef.current = null;
+      }
+      return;
+    }
+
     const gesture = paintGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 
@@ -313,10 +415,10 @@ export function GridCanvas({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 gap-3">
       <div
         ref={scrollerRef}
-        className="w-full overflow-x-auto overscroll-x-contain"
+        className="w-full min-w-0 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         role="region"
         aria-label="Grade de contribuições. Role horizontalmente para ver todas as semanas."
         tabIndex={0}
@@ -324,7 +426,7 @@ export function GridCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Grade editável de contribuições de ${grid.cols} semanas por 7 dias, no modo ${mode}. Rótulos das linhas: ${Array.from(
+          aria-label={`Grade de contribuições de ${grid.username}, ${activeDays} dias ativos. ${grid.cols} semanas por 7 dias, no modo ${mode}. Rótulos das linhas: ${Array.from(
             { length: 7 },
             (_, row) => rowLabel(row, mode, scale, root, octave),
           ).join(", ")}.`}
@@ -332,9 +434,101 @@ export function GridCanvas({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
-          style={{ touchAction: "pan-x pan-y", cursor: "pointer" }}
+          style={{ touchAction: "pan-x pan-y pinch-zoom", cursor: "pointer" }}
         />
       </div>
+      <div className="keyboard-grid sr-only">
+        <p id="keyboard-grid-help">
+          Grade editável. Use as setas para escolher um dia e Espaço ou Enter para pintar com o
+          pincel selecionado. Início e Fim percorrem a semana; Ctrl+Início e Ctrl+Fim percorrem a
+          grade toda.
+        </p>
+        <div
+          role="grid"
+          aria-label={`Editar a grade de contribuições de ${grid.username}`}
+          aria-describedby="keyboard-grid-help"
+          aria-rowcount={7}
+          aria-colcount={grid.cols}
+        >
+          {Array.from({ length: 7 }, (_, row) => (
+            <div role="row" key={row} className="flex min-w-max items-center gap-1 py-0.5">
+              <span className="w-12 shrink-0 font-mono text-xs text-[var(--text-secondary)]">
+                {rowLabel(row, mode, scale, root, octave)}
+              </span>
+              {Array.from({ length: grid.cols }, (_, column) => {
+                const index = column * 7 + row;
+                const day = cells[index];
+
+                return (
+                  <div
+                    role="gridcell"
+                    key={index}
+                    aria-selected={Boolean(day && day.level > 0)}
+                    className="grid size-8 shrink-0 place-items-center"
+                  >
+                    <button
+                      ref={(element) => {
+                        if (element) keyboardCellRefs.current.set(index, element);
+                        else keyboardCellRefs.current.delete(index);
+                      }}
+                      type="button"
+                      disabled={!day}
+                      tabIndex={index === keyboardCellIndex && day ? 0 : -1}
+                      aria-label={
+                        day
+                          ? `${day.date}, ${day.count} contribuições, intensidade ${day.level}`
+                          : `Semana ${column + 1}, ${rowLabel(row, mode, scale, root, octave)}, sem data`
+                      }
+                      aria-pressed={Boolean(day && day.level > 0)}
+                      onFocus={() => setKeyboardCellIndex(index)}
+                      onKeyDown={(event) => handleKeyboardCellKeyDown(event, index, row)}
+                      onClick={() => {
+                        if (day) applyPaint(index, day.level === brush ? 0 : brush);
+                      }}
+                      className="size-6 rounded border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed"
+                      style={{
+                        background: `var(--l${day?.level ?? 0})`,
+                        borderColor: "var(--border)",
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      <table className="sr-only">
+        <caption>Resumo mensal da grade de contribuições de {grid.username}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mês</th>
+            <th scope="col">Dias ativos</th>
+            <th scope="col">Contribuições</th>
+          </tr>
+        </thead>
+        <tbody>
+          {monthlySummary.map(({ month, activeDays: monthActiveDays, contributions }) => {
+            const [year, monthNumber] = month.split("-");
+            const label = `${MONTH_LABELS[Number(monthNumber) - 1] ?? monthNumber} ${year}`;
+
+            return (
+              <tr key={month}>
+                <th scope="row">{label}</th>
+                <td>{monthActiveDays}</td>
+                <td>{contributions}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td>{activeDays}</td>
+            <td>{grid.total}</td>
+          </tr>
+        </tfoot>
+      </table>
       <BrushPicker value={brush} onValueChange={setBrush} />
     </div>
   );

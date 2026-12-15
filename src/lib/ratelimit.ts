@@ -21,6 +21,13 @@ export interface RateLimiter {
   limit(identifier: string): Promise<RateLimitResult>;
 }
 
+export class RateLimitExceededError extends Error {
+  constructor(readonly reset: number) {
+    super("The request rate limit has been reached.");
+    this.name = "RateLimitExceededError";
+  }
+}
+
 let rateLimiter: RateLimiter | null | undefined;
 let hasWarnedAboutMissingConfiguration = false;
 

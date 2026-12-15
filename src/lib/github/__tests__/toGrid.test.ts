@@ -59,4 +59,17 @@ describe("toGrid", () => {
     expect(grid.cols).toBe(2);
     expect(grid.cells).toHaveLength(14);
   });
+
+  it("accepts a partial last week and leaves missing days empty", () => {
+    const partialData = structuredClone(fixture.data);
+    const calendar = partialData.user!.contributionsCollection.contributionCalendar;
+    const lastWeek = calendar.weeks.at(-1)!;
+    lastWeek.contributionDays = lastWeek.contributionDays.slice(0, 3);
+    const partialResponse = contributionsResponseSchema.parse(partialData);
+    const grid = toGrid(partialResponse, "2026-01-06");
+
+    expect(grid.to).toBe("2026-01-06");
+    expect(grid.cells[9]).toMatchObject({ date: "2026-01-06" });
+    expect(grid.cells[10]).toBeNull();
+  });
 });

@@ -163,7 +163,7 @@ describe("createToneEngine", () => {
     engine.previewNote(60, 0.2);
 
     expect(mocks.melodic.triggerAttackRelease).toHaveBeenCalledWith(60, 0.2, 4);
-    expect(mocks.gains[1]?.gain.rampTo).toHaveBeenCalledWith(1, 0.01, 4);
+    expect(mocks.gains[1]?.gain.rampTo).toHaveBeenCalledWith(DEFAULT_CONFIG.volume / 100, 0.01, 4);
     expect(mocks.gains[1]?.gain.rampTo).toHaveBeenCalledWith(0, 0.035, 4.26);
     engine.dispose();
   });

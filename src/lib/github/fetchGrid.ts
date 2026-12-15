@@ -12,10 +12,12 @@ import { usernameSchema } from "./username";
 
 /** Fetches and caches a user's contribution grid under a normalized username. */
 export async function fetchGrid(username: string): Promise<Grid> {
-  return fetchGridCached(usernameSchema.parse(username));
+  const normalizedUsername = usernameSchema.parse(username);
+  const today = new Date().toISOString().slice(0, 10);
+  return fetchGridCached(normalizedUsername, today);
 }
 
-async function fetchGridCached(username: string): Promise<Grid> {
+async function fetchGridCached(username: string, today: string): Promise<Grid> {
   "use cache";
 
   cacheLife("hours");
@@ -23,5 +25,5 @@ async function fetchGridCached(username: string): Promise<Grid> {
 
   // Next keeps serving the last successful stale entry if background revalidation fails.
   const response = await githubGraphQL<unknown>(contributionsQuery, { username });
-  return toGrid(contributionsResponseSchema.parse(response));
+  return toGrid(contributionsResponseSchema.parse(response), today);
 }
