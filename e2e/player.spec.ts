@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("player de contribuições", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/dev");
+    await page.goto("/");
   });
 
   test("inicia a reprodução e apresenta a semana atual", async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe("player de contribuições", () => {
   });
 
   test("usa os padrões sem erro quando os parâmetros da URL são inválidos", async ({ page }) => {
-    await page.goto("/dev?m=invalido&b=9999");
+    await page.goto("/?m=invalido&b=9999");
 
     await expect(page.getByRole("button", { name: "Piano roll" })).toHaveAttribute(
       "aria-pressed",

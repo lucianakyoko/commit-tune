@@ -10,7 +10,7 @@ test("applies security headers without CSP violations during player and theme us
     }
   });
 
-  const playerResponse = await page.goto("/dev");
+  const playerResponse = await page.goto("/");
   const playerHeaders = playerResponse?.headers() ?? {};
   const cspHeader = "content-security-policy";
 
