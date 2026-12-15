@@ -8,6 +8,7 @@ import { EmptyProfileNotice } from "@/components/user-page/EmptyProfileNotice";
 import { ModeSwitch } from "@/components/player/ModeSwitch";
 import { SoundControls } from "@/components/player/SoundControls";
 import { Transport } from "@/components/player/Transport";
+import { ShareMenu } from "@/components/player/ShareMenu";
 import { configSearchParsers } from "@/lib/config";
 import { loadAudioEngine } from "@/lib/audio/engine";
 import { degreeForDay, degreeForRow, drumPieceForRow, velocityForLevel } from "@/lib/music/mapping";
@@ -284,6 +285,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
           onTogglePlayback={togglePlayback}
           onLoopChange={(loop) => updateConfig("loop", loop)}
         />
+        <ShareMenu sequence={sequence} config={config} username={editedGrid.username} />
       </section>
 
       <section className="grid gap-5" aria-label="Controles de som">
