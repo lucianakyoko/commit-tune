@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import type { Grid, Level, Mode, ScaleId } from "@/lib/music/types";
@@ -104,6 +104,22 @@ export function GridCanvas({
   const tapGestureRef = useRef<TapGesture | null>(null);
   const [brush, setBrush] = useState<Level>(3);
   const cells = grid.cells;
+  const activeDays = useMemo(() => cells.filter((day) => day && day.level > 0).length, [cells]);
+  const monthlySummary = useMemo(() => {
+    const months = new Map<string, { activeDays: number; contributions: number }>();
+
+    for (const day of cells) {
+      if (!day) continue;
+
+      const month = day.date.slice(0, 7);
+      const summary = months.get(month) ?? { activeDays: 0, contributions: 0 };
+      summary.activeDays += day.level > 0 ? 1 : 0;
+      summary.contributions += day.count;
+      months.set(month, summary);
+    }
+
+    return Array.from(months, ([month, summary]) => ({ month, ...summary }));
+  }, [cells]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -237,7 +253,7 @@ export function GridCanvas({
     if (cursorX < scroller.scrollLeft + LEFT_GUTTER || cursorX > visibleRight) {
       scroller.scrollTo({
         left: Math.max(0, cursorX - LEFT_GUTTER - 20),
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     }
   }, [cursorCol]);
@@ -316,7 +332,7 @@ export function GridCanvas({
     <div className="grid gap-3">
       <div
         ref={scrollerRef}
-        className="w-full overflow-x-auto overscroll-x-contain"
+        className="w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         role="region"
         aria-label="Grade de contribuições. Role horizontalmente para ver todas as semanas."
         tabIndex={0}
@@ -324,7 +340,7 @@ export function GridCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Grade editável de contribuições de ${grid.cols} semanas por 7 dias, no modo ${mode}. Rótulos das linhas: ${Array.from(
+          aria-label={`Grade de contribuições de ${grid.username}, ${activeDays} dias ativos. ${grid.cols} semanas por 7 dias, no modo ${mode}. Rótulos das linhas: ${Array.from(
             { length: 7 },
             (_, row) => rowLabel(row, mode, scale, root, octave),
           ).join(", ")}.`}
@@ -335,6 +351,37 @@ export function GridCanvas({
           style={{ touchAction: "pan-x pan-y", cursor: "pointer" }}
         />
       </div>
+      <table className="sr-only">
+        <caption>Resumo mensal da grade de contribuições de {grid.username}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mês</th>
+            <th scope="col">Dias ativos</th>
+            <th scope="col">Contribuições</th>
+          </tr>
+        </thead>
+        <tbody>
+          {monthlySummary.map(({ month, activeDays: monthActiveDays, contributions }) => {
+            const [year, monthNumber] = month.split("-");
+            const label = `${MONTH_LABELS[Number(monthNumber) - 1] ?? monthNumber} ${year}`;
+
+            return (
+              <tr key={month}>
+                <th scope="row">{label}</th>
+                <td>{monthActiveDays}</td>
+                <td>{contributions}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td>{activeDays}</td>
+            <td>{grid.total}</td>
+          </tr>
+        </tfoot>
+      </table>
       <BrushPicker value={brush} onValueChange={setBrush} />
     </div>
   );

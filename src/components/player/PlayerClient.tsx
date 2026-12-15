@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryStates } from "nuqs";
 
 import { GridCanvas } from "@/components/player/GridCanvas";
@@ -54,14 +54,14 @@ export function PlayerClient({ grid }: PlayerClientProps) {
   const sequence = useMemo(() => buildSequence(editedGrid, config), [editedGrid, config]);
   const displayName = editedGrid.name ?? editedGrid.username;
 
-  function stopCursorAnimation() {
+  const stopCursorAnimation = useCallback(() => {
     if (animationFrameRef.current !== null) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
-  }
+  }, []);
 
-  function animateCursor() {
+  const animateCursor = useCallback(() => {
     stopCursorAnimation();
 
     const frame = () => {
@@ -98,7 +98,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
     };
 
     animationFrameRef.current = requestAnimationFrame(frame);
-  }
+  }, [stopCursorAnimation]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -205,7 +205,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
     }
   }
 
-  async function togglePlayback() {
+  const togglePlayback = useCallback(async () => {
     if (loading) return;
     if (playingRef.current) {
       engineRef.current?.stop();
@@ -239,7 +239,27 @@ export function PlayerClient({ grid }: PlayerClientProps) {
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }
+  }, [animateCursor, config, displayName, loading, sequence, stopCursorAnimation]);
+
+  useEffect(() => {
+    function handleKeyboardShortcut(event: KeyboardEvent) {
+      if (
+        event.code !== "Space" ||
+        event.repeat ||
+        event.defaultPrevented ||
+        document.activeElement !== document.body ||
+        event.target !== document.body
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      void togglePlayback();
+    }
+
+    document.addEventListener("keydown", handleKeyboardShortcut);
+    return () => document.removeEventListener("keydown", handleKeyboardShortcut);
+  }, [togglePlayback]);
 
   return (
     <div className="grid gap-6">

@@ -31,7 +31,7 @@ export function Transport({
       <div className="flex flex-wrap items-center gap-3 sm:gap-x-5">
         <button
           type="button"
-          className="rounded-xl px-5 py-2.5 text-sm font-semibold"
+          className="rounded-xl px-5 py-2.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
           style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
           disabled={loading}
           onClick={onTogglePlayback}
@@ -41,6 +41,7 @@ export function Transport({
         <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--text-secondary)]">
           <input
             type="checkbox"
+            className="size-4 accent-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             checked={loop}
             onChange={(event) => onLoopChange(event.target.checked)}
           />
