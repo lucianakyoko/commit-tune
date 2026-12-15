@@ -127,7 +127,7 @@ export default function AboutPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Luciana Kyoko — portfólio
+              Luciana Kyoko
             </a>
             .
           </p>

@@ -144,6 +144,7 @@ function SelectField({ id, label, value, options, disabled, onValueChange }: Sel
       <fieldset disabled={disabled} inert={disabled} className="contents">
         <Select
           value={value}
+          items={options}
           onValueChange={(nextValue) => {
             if (typeof nextValue === "string") onValueChange(nextValue);
           }}

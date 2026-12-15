@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import type { Grid, Level, Mode, ScaleId } from "@/lib/music/types";
 import type { Day } from "@/lib/music/types";
@@ -106,7 +106,14 @@ export function GridCanvas({
   const layoutRef = useRef<HitTestLayout | null>(null);
   const paintGestureRef = useRef<PaintGesture | null>(null);
   const tapGestureRef = useRef<TapGesture | null>(null);
+  const keyboardCellRefs = useRef(new Map<number, HTMLButtonElement>());
   const [brush, setBrush] = useState<Level>(3);
+  const [keyboardCellIndex, setKeyboardCellIndex] = useState(() =>
+    Math.max(
+      0,
+      grid.cells.findIndex((day) => day !== null),
+    ),
+  );
   const cells = grid.cells;
   const activeDays = useMemo(() => cells.filter((day) => day && day.level > 0).length, [cells]);
   const monthlySummary = useMemo(() => {
@@ -278,6 +285,66 @@ export function GridCanvas({
     onPaint?.(paintedDay, index, level);
   }
 
+  function handleKeyboardCellKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+    row: number,
+  ) {
+    let nextIndex: number | null = null;
+
+    switch (event.key) {
+      case "ArrowLeft":
+        nextIndex = index - 7;
+        break;
+      case "ArrowRight":
+        nextIndex = index + 7;
+        break;
+      case "ArrowUp":
+        if (row > 0) nextIndex = index - 1;
+        break;
+      case "ArrowDown":
+        if (row < 6) nextIndex = index + 1;
+        break;
+      case "Home":
+        nextIndex = event.ctrlKey
+          ? cells.findIndex((day) => day !== null)
+          : Math.floor(index / 7) * 7 + row;
+        break;
+      case "End":
+        if (event.ctrlKey) {
+          nextIndex = -1;
+          for (let candidate = cells.length - 1; candidate >= 0; candidate -= 1) {
+            if (cells[candidate]) {
+              nextIndex = candidate;
+              break;
+            }
+          }
+        } else {
+          nextIndex = (grid.cols - 1) * 7 + row;
+        }
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    if (nextIndex === null) return;
+
+    const step =
+      event.key === "ArrowRight" || (event.key === "End" && !event.ctrlKey)
+        ? 7
+        : event.key === "ArrowLeft" || (event.key === "Home" && !event.ctrlKey)
+          ? -7
+          : nextIndex >= index
+            ? 1
+            : -1;
+    while (nextIndex >= 0 && nextIndex < cells.length && !cells[nextIndex]) nextIndex += step;
+    if (nextIndex < 0 || nextIndex >= cells.length || !cells[nextIndex]) return;
+
+    setKeyboardCellIndex(nextIndex);
+    keyboardCellRefs.current.get(nextIndex)?.focus();
+  }
+
   function handlePointerDown(event: ReactPointerEvent<HTMLCanvasElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
 
@@ -369,6 +436,67 @@ export function GridCanvas({
           onPointerCancel={handlePointerCancel}
           style={{ touchAction: "pan-x pan-y pinch-zoom", cursor: "pointer" }}
         />
+      </div>
+      <div className="keyboard-grid sr-only">
+        <p id="keyboard-grid-help">
+          Grade editável. Use as setas para escolher um dia e Espaço ou Enter para pintar com o
+          pincel selecionado. Início e Fim percorrem a semana; Ctrl+Início e Ctrl+Fim percorrem a
+          grade toda.
+        </p>
+        <div
+          role="grid"
+          aria-label={`Editar a grade de contribuições de ${grid.username}`}
+          aria-describedby="keyboard-grid-help"
+          aria-rowcount={7}
+          aria-colcount={grid.cols}
+        >
+          {Array.from({ length: 7 }, (_, row) => (
+            <div role="row" key={row} className="flex min-w-max items-center gap-1 py-0.5">
+              <span className="w-12 shrink-0 font-mono text-xs text-[var(--text-secondary)]">
+                {rowLabel(row, mode, scale, root, octave)}
+              </span>
+              {Array.from({ length: grid.cols }, (_, column) => {
+                const index = column * 7 + row;
+                const day = cells[index];
+
+                return (
+                  <div
+                    role="gridcell"
+                    key={index}
+                    aria-selected={Boolean(day && day.level > 0)}
+                    className="grid size-8 shrink-0 place-items-center"
+                  >
+                    <button
+                      ref={(element) => {
+                        if (element) keyboardCellRefs.current.set(index, element);
+                        else keyboardCellRefs.current.delete(index);
+                      }}
+                      type="button"
+                      disabled={!day}
+                      tabIndex={index === keyboardCellIndex && day ? 0 : -1}
+                      aria-label={
+                        day
+                          ? `${day.date}, ${day.count} contribuições, intensidade ${day.level}`
+                          : `Semana ${column + 1}, ${rowLabel(row, mode, scale, root, octave)}, sem data`
+                      }
+                      aria-pressed={Boolean(day && day.level > 0)}
+                      onFocus={() => setKeyboardCellIndex(index)}
+                      onKeyDown={(event) => handleKeyboardCellKeyDown(event, index, row)}
+                      onClick={() => {
+                        if (day) applyPaint(index, day.level === brush ? 0 : brush);
+                      }}
+                      className="size-6 rounded border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed"
+                      style={{
+                        background: `var(--l${day?.level ?? 0})`,
+                        borderColor: "var(--border)",
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <table className="sr-only">
         <caption>Resumo mensal da grade de contribuições de {grid.username}</caption>

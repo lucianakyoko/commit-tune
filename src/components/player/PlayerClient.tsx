@@ -24,7 +24,7 @@ interface PlayerClientProps {
 
 export function PlayerClient({ grid }: PlayerClientProps) {
   const [queryConfig, setQueryConfig] = useQueryStates(configSearchParsers);
-  const [localConfig, setLocalConfig] = useState({ volume: 70, loop: true });
+  const [localConfig, setLocalConfig] = useState({ loop: true });
   const config = useMemo<Config>(
     () => ({
       mode: queryConfig.m,
@@ -34,7 +34,8 @@ export function PlayerClient({ grid }: PlayerClientProps) {
       timbre: queryConfig.t,
       bpm: queryConfig.b,
       reverb: queryConfig.r,
-      ...localConfig,
+      volume: queryConfig.v,
+      loop: localConfig.loop,
     }),
     [localConfig, queryConfig],
   );
@@ -149,7 +150,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
         void setQueryConfig({ r: value as number });
         break;
       case "volume":
-        setLocalConfig((current) => ({ ...current, volume: value as number }));
+        void setQueryConfig({ v: value as number });
         break;
       case "loop":
         setLocalConfig((current) => ({ ...current, loop: value as boolean }));

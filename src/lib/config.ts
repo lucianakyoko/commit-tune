@@ -10,7 +10,7 @@ export const DEFAULT_CONFIG: Config = {
   timbre: "marimba",
   bpm: 120,
   reverb: 25,
-  volume: 100,
+  volume: 70,
   loop: false,
 };
 
@@ -34,6 +34,7 @@ const configSearchSchemas = {
   t: z.enum(["marimba", "bell", "synth", "chip", "soft"]),
   b: integerParameter(60, 200),
   r: integerParameter(0, 100),
+  v: integerParameter(0, 100),
 };
 
 const urlConfigSchema = z
@@ -45,8 +46,9 @@ const urlConfigSchema = z
     t: configSearchSchemas.t.catch(DEFAULT_CONFIG.timbre),
     b: configSearchSchemas.b.catch(DEFAULT_CONFIG.bpm),
     r: configSearchSchemas.r.catch(DEFAULT_CONFIG.reverb),
+    v: configSearchSchemas.v.catch(DEFAULT_CONFIG.volume),
   })
-  .transform(({ m, s, k, o, t, b, r }): Config => ({
+  .transform(({ m, s, k, o, t, b, r, v }): Config => ({
     mode: m,
     scale: s,
     root: k,
@@ -54,7 +56,7 @@ const urlConfigSchema = z
     timbre: t,
     bpm: b,
     reverb: r,
-    volume: DEFAULT_CONFIG.volume,
+    volume: v,
     loop: DEFAULT_CONFIG.loop,
   }));
 
@@ -83,6 +85,7 @@ export const configSearchParsers = {
   t: configSearchParser(configSearchSchemas.t, DEFAULT_CONFIG.timbre),
   b: configSearchParser(configSearchSchemas.b, DEFAULT_CONFIG.bpm),
   r: configSearchParser(configSearchSchemas.r, DEFAULT_CONFIG.reverb),
+  v: configSearchParser(configSearchSchemas.v, DEFAULT_CONFIG.volume),
 };
 
 export function parseConfig(searchParams: URLSearchParams): Config {
@@ -94,5 +97,6 @@ export function parseConfig(searchParams: URLSearchParams): Config {
     t: searchParams.get("t"),
     b: searchParams.get("b"),
     r: searchParams.get("r"),
+    v: searchParams.get("v"),
   });
 }
