@@ -26,6 +26,9 @@ importers:
       lucide-react:
         specifier: ^1.89.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
+      midi-writer-js:
+        specifier: ^3.2.1
+        version: 3.2.1
       next:
         specifier: 16.5.1
         version: 16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1073,6 +1076,15 @@ packages:
         optional: true
       '@types/react-dom':
         optional: true
+
+  '@tonaljs/midi@4.11.3':
+    resolution: {integrity: sha512-d/u40x4hZxGGsBYV3Gtw2dTB0kTuivjQR+evVx2Q+wLj3cYqHQAHVc8cgdAzo1dgv3WtKs9yvbRaDBp4RGd3hQ==}
+
+  '@tonaljs/pitch-note@6.2.2':
+    resolution: {integrity: sha512-Rx2uvJ0qiHqs/O5o4XvLiLAXljVWgw9N87Rq/cxd6Z1onk63pFQLJd5+reredFMaRWeMOxhvsefNAsMNJurx2g==}
+
+  '@tonaljs/pitch@5.0.5':
+    resolution: {integrity: sha512-hSjevO+GpSYo9yLRNjooNkPE9csBxRZJFM6512faxf4YWBOoYhJdomvIpzCQmKr6jsvKXrknFn2rURsskwjT4w==}
 
   '@ts-morph/common@0.29.1':
     resolution: {integrity: sha512-P6hGYQ+taPsxmoY4svs0uFNiaLdOPDE+F5FqTBwoA76x8HmEggQXbEhSo78ZsyrGzUxbQfdr/5P7lHYUHF0r2Q==}
@@ -2593,6 +2605,9 @@ packages:
   micromatch@4.0.8:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
+
+  midi-writer-js@3.2.1:
+    resolution: {integrity: sha512-mILW/zthDiinxd/fsVfCe0XWef0hHQzS+fukjS3W+gwBG3ljur241u7CsEC5T+9cOwIPVZCgw37pjKiKb7LJ1g==}
 
   mimic-fn@2.1.0:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
@@ -4498,6 +4513,16 @@ snapshots:
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
+  '@tonaljs/midi@4.11.3':
+    dependencies:
+      '@tonaljs/pitch-note': 6.2.2
+
+  '@tonaljs/pitch-note@6.2.2':
+    dependencies:
+      '@tonaljs/pitch': 5.0.5
+
+  '@tonaljs/pitch@5.0.5': {}
+
   '@ts-morph/common@0.29.1':
     dependencies:
       minimatch: 11.0.12
@@ -6080,6 +6105,10 @@ snapshots:
     dependencies:
       braces: 3.0.3
       picomatch: 2.3.2
+
+  midi-writer-js@3.2.1:
+    dependencies:
+      '@tonaljs/midi': 4.11.3
 
   mimic-fn@2.1.0: {}
 

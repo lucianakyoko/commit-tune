@@ -1,3 +1,4 @@
 allowBuilds:
+  midi-writer-js: false
   sharp: false
   unrs-resolver: false
