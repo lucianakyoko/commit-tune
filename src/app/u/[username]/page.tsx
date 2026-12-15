@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import type { Metadata } from "next";
 
 import { PlayerClient } from "@/components/player/PlayerClient";
 import { GithubNotFoundError } from "@/lib/github/errors";
@@ -10,6 +11,45 @@ import { checkRequestRateLimit, RateLimitExceededError } from "@/lib/ratelimit";
 
 interface UserPageProps {
   params: Promise<{ username: string }>;
+}
+
+export async function generateMetadata({ params }: UserPageProps): Promise<Metadata> {
+  const { username: rawUsername } = await params;
+  const usernameResult = usernameSchema.safeParse(rawUsername);
+
+  if (!usernameResult.success) notFound();
+
+  let grid;
+  try {
+    grid = await fetchGrid(usernameResult.data);
+  } catch (error) {
+    if (error instanceof GithubNotFoundError) notFound();
+    throw error;
+  }
+
+  const displayName = grid.name ?? grid.username;
+  const title = `${displayName} (@${grid.username}) · commiTune`;
+  const description =
+    `Ouça as ${grid.total.toLocaleString("pt-BR")} contribuições públicas de ` +
+    `@${grid.username} como música no commiTune.`;
+  const imageUrl = `/u/${encodeURIComponent(grid.username)}/opengraph-image`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
+  };
 }
 
 export default async function UserPage({ params }: UserPageProps) {
