@@ -1,6 +1,5 @@
 import type { Grid, Step } from "@/lib/music/types";
 import { Play, Square } from "lucide-react";
-import { Span } from "next/dist/trace";
 
 interface TransportProps {
   grid: Grid;
@@ -42,11 +41,11 @@ export function Transport({
             "Preparando…"
           ) : playing ? (
             <span className="flex cursor-pointer items-center gap-2">
-              <Square size={16} fill="white" /> Tocar
+              <Square size={16} fill="white" /> Parar
             </span>
           ) : (
             <span className="flex cursor-pointer items-center gap-2">
-              <Play size={16} fill="white" /> Parar
+              <Play size={16} fill="white" /> Tocar
             </span>
           )}
         </button>
