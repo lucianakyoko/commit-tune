@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { PlayerClient } from "@/components/player/PlayerClient";
 import { generateSampleGrid } from "@/lib/music/sampleGrid";
 
@@ -23,7 +24,15 @@ export default function DevPage() {
           </p>
         </header>
 
-        <PlayerClient grid={sampleGrid} />
+        <Suspense
+          fallback={
+            <div className="py-8 text-center text-[var(--text-secondary)]">
+              Carregando player...
+            </div>
+          }
+        >
+          <PlayerClient grid={sampleGrid} />
+        </Suspense>
       </div>
     </main>
   );

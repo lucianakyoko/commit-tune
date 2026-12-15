@@ -1,31 +1,47 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryStates } from "nuqs";
 
 import { GridCanvas } from "@/components/player/GridCanvas";
 import { EmptyProfileNotice } from "@/components/user-page/EmptyProfileNotice";
 import { ModeSwitch } from "@/components/player/ModeSwitch";
 import { SoundControls } from "@/components/player/SoundControls";
 import { Transport } from "@/components/player/Transport";
-import { DEFAULT_CONFIG } from "@/lib/config";
+import { configSearchParsers } from "@/lib/config";
 import { loadAudioEngine } from "@/lib/audio/engine";
 import { degreeForDay, degreeForRow, drumPieceForRow, velocityForLevel } from "@/lib/music/mapping";
 import { degreeToMidi } from "@/lib/music/scales";
 import { buildSequence } from "@/lib/music/sequence";
 import type { Config, Grid, Level, Step } from "@/lib/music/types";
 import type { AudioEngine } from "@/lib/audio/engine";
+import type { Mode, ScaleId, TimbreId } from "@/lib/music/types";
 
 interface PlayerClientProps {
   grid: Grid;
 }
 
 export function PlayerClient({ grid }: PlayerClientProps) {
+  const [queryConfig, setQueryConfig] = useQueryStates(configSearchParsers);
+  const [localConfig, setLocalConfig] = useState({ volume: 70, loop: true });
+  const config = useMemo<Config>(
+    () => ({
+      mode: queryConfig.m,
+      scale: queryConfig.s,
+      root: queryConfig.k,
+      octave: queryConfig.o,
+      timbre: queryConfig.t,
+      bpm: queryConfig.b,
+      reverb: queryConfig.r,
+      ...localConfig,
+    }),
+    [localConfig, queryConfig],
+  );
   const engineRef = useRef<AudioEngine | null>(null);
   const enginePromiseRef = useRef<Promise<AudioEngine> | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const cursorQueueRef = useRef<{ step: Step; audioTime: number; duration: number }[]>([]);
   const cursorEndTimeRef = useRef<number | null>(null);
-  const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG, volume: 70, loop: true });
   const configRef = useRef(config);
   const [playing, setPlaying] = useState(false);
   const playingRef = useRef(false);
@@ -99,6 +115,7 @@ export function PlayerClient({ grid }: PlayerClientProps) {
   }, []);
 
   useEffect(() => {
+    configRef.current = config;
     const engine = engineRef.current;
     if (!engine) return;
     engine.update(config);
@@ -107,7 +124,36 @@ export function PlayerClient({ grid }: PlayerClientProps) {
 
   function updateConfig<Key extends keyof Config>(key: Key, value: Config[Key]) {
     configRef.current = { ...configRef.current, [key]: value };
-    setConfig((current) => ({ ...current, [key]: value }));
+
+    switch (key) {
+      case "mode":
+        void setQueryConfig({ m: value as Mode });
+        break;
+      case "scale":
+        void setQueryConfig({ s: value as ScaleId });
+        break;
+      case "root":
+        void setQueryConfig({ k: value as number });
+        break;
+      case "octave":
+        void setQueryConfig({ o: value as 2 | 3 | 4 });
+        break;
+      case "timbre":
+        void setQueryConfig({ t: value as TimbreId });
+        break;
+      case "bpm":
+        void setQueryConfig({ b: value as number });
+        break;
+      case "reverb":
+        void setQueryConfig({ r: value as number });
+        break;
+      case "volume":
+        setLocalConfig((current) => ({ ...current, volume: value as number }));
+        break;
+      case "loop":
+        setLocalConfig((current) => ({ ...current, loop: value as boolean }));
+        break;
+    }
   }
 
   async function ensureEngine(): Promise<AudioEngine> {

@@ -13,6 +13,12 @@ const { loadAudioEngine, pushRoute } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/audio/engine", () => ({ loadAudioEngine }));
+vi.mock("nuqs", () => ({
+  useQueryStates: () => [
+    { m: "roll", s: "pentMaj", k: 0, o: 3, t: "marimba", b: 120, r: 25 },
+    vi.fn(),
+  ],
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushRoute }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: string }) => (

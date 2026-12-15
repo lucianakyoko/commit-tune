@@ -33,6 +33,33 @@ test.describe("player de contribuições", () => {
     await expect(canvas).toHaveAttribute("aria-label", /Rótulos das linhas:.*Dó\d/);
   });
 
+  test("sincroniza o modo com a URL e restaura a escolha após recarregar", async ({ page }) => {
+    const canvas = page.getByRole("img", { name: /Grade editável/ });
+
+    await page.getByRole("button", { name: "Dia a dia" }).click();
+    await expect(page).toHaveURL(/(?:\?|&)m=day(?:&|$)/);
+    await page.reload();
+
+    await expect(canvas).toHaveAttribute(
+      "aria-label",
+      /Rótulos das linhas: dom, seg, ter, qua, qui, sex, sáb/,
+    );
+  });
+
+  test("usa os padrões sem erro quando os parâmetros da URL são inválidos", async ({ page }) => {
+    await page.goto("/dev?m=invalido&b=9999");
+
+    await expect(page.getByRole("button", { name: "Piano roll" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByText("200 bpm")).toHaveCount(0);
+    await expect(page.getByRole("slider", { name: "Andamento" })).toHaveAttribute(
+      "aria-valuenow",
+      "120",
+    );
+  });
+
   test("pintar uma célula reduz a contagem de dias ativos", async ({ page }) => {
     const activeDays = page.getByText(/\d+ dias ativos/);
     const initialCount = Number((await activeDays.textContent())?.match(/(\d+) dias ativos/)?.[1]);
