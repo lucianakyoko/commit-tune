@@ -288,7 +288,8 @@ export function createToneEngine(): AudioEngine {
       mixer?.wet.dispose();
       mixer?.reverb.dispose();
       mixer?.compressor.dispose();
-      toneModule.getContext().dispose();
+      // Tone.js owns a module-wide context shared by every player on this page.
+      // Dispose this engine's nodes, but keep that context available to the next route.
       toneModule = null;
       toneModulePromise = null;
       mixer = null;

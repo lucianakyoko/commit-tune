@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { GithubNotFoundError } from "@/lib/github/errors";
 import { fetchGrid } from "@/lib/github/fetchGrid";
@@ -20,6 +21,8 @@ export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
   const usernameResult = usernameSchema.safeParse(rawUsername);
 
   if (!usernameResult.success) notFound();
+
+  await connection();
 
   let grid;
   try {
