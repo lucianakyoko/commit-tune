@@ -57,7 +57,14 @@ export function ShareMenu({ sequence, config, username }: ShareMenuProps) {
   }
 
   return (
-    <details className="relative w-fit">
+    <details
+      className="relative w-fit"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+          event.currentTarget.open = false;
+        }
+      }}
+    >
       <summary
         className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors outline-none hover:bg-[var(--highlight)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] [&::-webkit-details-marker]:hidden"
         style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
