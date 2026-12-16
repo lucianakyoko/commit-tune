@@ -19,6 +19,8 @@ export async function generateMetadata({ params }: UserPageProps): Promise<Metad
 
   if (!usernameResult.success) notFound();
 
+  await connection();
+
   let grid;
   try {
     grid = await fetchGrid(usernameResult.data);
